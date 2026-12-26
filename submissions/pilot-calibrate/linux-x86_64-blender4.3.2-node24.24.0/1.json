@@ -1,0 +1,12 @@
+{
+  "frame": 1,
+  "engine": "CYCLES",
+  "device": "CPU",
+  "devices": [],
+  "seconds": 1.809,
+  "metal_before": {},
+  "metal_after": {},
+  "objects": 653,
+  "meshes": 3,
+  "denoising": null
+}

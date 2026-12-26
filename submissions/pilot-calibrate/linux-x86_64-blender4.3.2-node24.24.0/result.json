@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "taskId": "pilot-calibrate",
+  "toolVersions": {
+    "node": "24.24.0",
+    "python": "3.12.16",
+    "blender": "4.3.2"
+  },
+  "platform": "linux-x86_64",
+  "outputs": [
+    {
+      "path": "1.json",
+      "sha256": "27ab04c7db1cbc7343074ac7176373e572fd6f6e6de9c0f9085c4385e3114032"
+    },
+    {
+      "path": "1.png",
+      "sha256": "1e9138004c54a4416de5a8e21e8c488863e19a105a914e3ea418f67676027c97"
+    },
+    {
+      "path": "2.json",
+      "sha256": "75240d84b0fd12bc16423987e9b056a6d380f6d91d0d47869ef2c977dcdcf785"
+    },
+    {
+      "path": "2.png",
+      "sha256": "ca1bc197111da086b07972a3f8c9b7561671099f18e37700fe645a0da8c49221"
+    }
+  ],
+  "notes": "Linux x86_64，Cycles CPU，3 线程，640×400，8 采样。Blender 4.3.2 发行包未编入 OpenImageDenoise，两帧均未降噪。使用本次兼容修复运行 npm run pilot，耗时请与同设置结果比较。"
+}

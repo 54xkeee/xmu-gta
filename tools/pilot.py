@@ -82,7 +82,13 @@ try:
   if dev.use:devices.append(dev.name)
 except (TypeError,RuntimeError):pass
 scene.cycles.device='GPU' if devices and 'cpu' not in args else 'CPU'
+if scene.cycles.use_denoising and not scene.cycles.denoiser:
+ # Cycles exposes an empty enum when the selected denoiser is unavailable.
+ print('PILOT: no matching denoiser; reporting non-denoised timings',flush=True)
+ scene.cycles.use_denoising=False
 scene.render.threads_mode='FIXED';scene.render.threads=3
+# Blender otherwise embeds the absolute .blend path in PNG metadata.
+scene.render.use_stamp_filename=False
 gpu=metal()
 print('PILOT',scene.cycles.device,devices,len(scene.objects),len(B.data.meshes),flush=True)
 for n in [1,2]:
@@ -92,4 +98,5 @@ for n in [1,2]:
  start=time.monotonic()
  B.ops.render.render(write_still=True)
  result=dict(frame=n,engine=scene.render.engine,device=scene.cycles.device,devices=devices,seconds=round(time.monotonic()-start,3),metal_before=gpu,metal_after=metal(),objects=len(scene.objects),meshes=len(B.data.meshes))
+ result['denoising']=scene.cycles.denoiser if scene.cycles.use_denoising else None
  (out/f'{n}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print('MEASURE',result,flush=True)

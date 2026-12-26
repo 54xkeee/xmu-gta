@@ -11,7 +11,11 @@ def clean():
  B.context.scene.unit_settings.system='METRIC'
  B.context.scene.unit_settings.length_unit='METERS'
  B.context.preferences.filepaths.save_version=0
- B.context.scene.render.engine='BLENDER_EEVEE'
+ try:
+  B.context.scene.render.engine='BLENDER_EEVEE'
+ except TypeError:
+  # Blender 4.2–4.5 registers EEVEE under the transitional identifier.
+  B.context.scene.render.engine='BLENDER_EEVEE_NEXT'
 def rgb(s):
  if isinstance(s,(tuple,list)):return tuple(s)
  return tuple(((v/255+.055)/1.055)**2.4 if v>10 else v/3294.6 for v in bytes.fromhex(s))
@@ -43,6 +47,7 @@ def save(name):
  B.ops.wm.save_as_mainfile(filepath=str(p))
 def export(name):
  p=ROOT/'art/exports'/f'{name}.glb'
+ p.parent.mkdir(parents=True,exist_ok=True)
  B.ops.export_scene.gltf(filepath=str(p),export_format='GLB',export_apply=True,export_animations=False,export_yup=True,export_extras=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)
 face6=((3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7))
 def shell(n):

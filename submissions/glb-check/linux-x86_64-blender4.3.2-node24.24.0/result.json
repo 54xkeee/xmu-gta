@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "taskId": "glb-check",
+  "toolVersions": {
+    "node": "24.24.0",
+    "python": "3.12.16",
+    "blender": "4.3.2"
+  },
+  "platform": "linux-x86_64",
+  "outputs": [
+    {
+      "path": "check.json",
+      "sha256": "931b525138b39dd71b20a022a5904d6a10f0c286deb47e6cca785edfba74a648"
+    }
+  ],
+  "notes": "在上游 7a89c84e3b42779bf901c3e48e41747c9a811fde 干净检出中运行 Python 检查。7 个公开 GLB 共 8598832 字节、712767 个三角面，各项指标与基线一致。保留 #1 的引擎引用告警，隐去私有资产标识和路径。本次未调用 Blender 渲染。"
+}

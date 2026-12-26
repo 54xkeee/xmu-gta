@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "local-only asset [redacted] is still referenced by src/scene/engine.ts; swap to a public asset before releasing public builds"
+  ]
+}

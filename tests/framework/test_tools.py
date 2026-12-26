@@ -125,6 +125,38 @@ class CheckTests(unittest.TestCase):
 
 
 class CollabTests(unittest.TestCase):
+    def test_submission_must_declare_all_catalog_outputs(self):
+        with tempfile.TemporaryDirectory() as td:
+            sub = Path(td)
+            meta = {
+                "schemaVersion": 1,
+                "taskId": "glb-check",
+                "toolVersions": {"python": "3.12"},
+                "platform": "linux-x86_64",
+                "outputs": [],
+            }
+            (sub / "result.json").write_text(json.dumps(meta), encoding="utf-8")
+            empty = collab.verify_submission(sub)
+            self.assertFalse(empty["ok"])
+            self.assertIn("required output not declared: check.json", empty["errors"])
+
+            # An undeclared file on disk must not satisfy a multi-output task.
+            meta["taskId"] = "pilot-calibrate"
+            for name in ("1.json", "2.json"):
+                (sub / name).write_text("{}", encoding="utf-8")
+            for name in ("1.png", "2.png"):
+                (sub / name).write_bytes(_make_png())
+            meta["outputs"] = [{"path": name} for name in ("1.json", "2.json", "1.png")]
+            (sub / "result.json").write_text(json.dumps(meta), encoding="utf-8")
+            partial = collab.verify_submission(sub)
+            self.assertFalse(partial["ok"])
+            self.assertEqual(partial["errors"], ["required output not declared: 2.png"])
+
+            meta["outputs"].append({"path": "2.png"})
+            (sub / "result.json").write_text(json.dumps(meta), encoding="utf-8")
+            complete = collab.verify_submission(sub)
+            self.assertTrue(complete["ok"], complete["errors"])
+
     def test_frame_checker_valid_corrupt_and_stale(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
