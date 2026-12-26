@@ -1,3 +1,10 @@
+import {drawNortheastPaths} from './northeastSite'
+import {drawBaminPaths} from './baminSite'
+import {drawNorthPaths} from './northCoreSite'
+import {drawMedPaths} from './medSite'
+import {drawOceanPaths,registerOceanRails} from './oceanSite'
+import {axisPaving} from './axisSite'
+import {axisSkyline} from './axisSkyline'
 import {southLabPaving} from './southLabSite'
 import {sportsMounted,sportsCut} from './sportsSite'
 import {drawNanguangPaths,nanguangPaving,nanguangActive} from './nanguangSite'
@@ -57,6 +64,12 @@ function roadMask(){
   }
   drawNanguangPaths(c)
   drawFurongPaths(c)
+  axisPaving(c)
+  drawOceanPaths(c)
+  drawMedPaths(c)
+  drawNorthPaths(c)
+  drawBaminPaths(c)
+  drawNortheastPaths(c)
   southLabPaving(c)
   for(const layer of ['edge','paving','paint']){
    // The inspection island has two physical splitter lines. Mask out
@@ -68,12 +81,13 @@ function roadMask(){
     c.rect(-433.4,-340,28,6)
     c.clip('evenodd')
    }
-   for(const {points,width} of xiangan.roads){
+   for(const {points,width,name} of xiangan.roads){
     if(layer==='paint'&&width<8)continue
     c.beginPath()
     for(const [x,z] of points)c.lineTo(x,z)
     c.lineWidth=layer==='edge'?width+1.4:layer==='paving'?width:.19
     c.strokeStyle=layer==='edge'?'#0000ff':layer==='paving'?'#ff0000':'#ffff00'
+    if(name==='芙蓉湖步行')c.strokeStyle='#0000ff'
     if(layer==='paint')c.setLineDash([3,5])
     c.stroke()
    }
@@ -172,6 +186,7 @@ function addWater(){
  shore.name='Shoreline'
  shore.receiveShadow=true
  world.add(shore)
+ world.add(axisSkyline())
 }
 // The deck and tyres use the same grade. Underneath, the terrain follows
 // the channel. Keep the end slabs embedded in the bank at both approaches.

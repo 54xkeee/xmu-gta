@@ -1,0 +1,38 @@
+// Make a temporary studio surface and precise planting points from the
+// same filtered relief and shore profiles that the running game samples.
+import {mkdir,writeFile} from 'node:fs/promises'
+import {createServer} from 'vite'
+const server=await createServer({
+ configFile:false,server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}
+})
+try{
+ const {land,buildingPads}=await server.ssrLoadModule('/src/scene/xiangan.ts')
+ const pads=Object.fromEntries(buildingPads.map(p=>[p.id,p.height]))
+ const pond=land.waters.find(w=>w.name==='天鹅池')
+ if(Math.abs(pond.level+.24-pads.Lakeside)>.001)throw Error('Check the Lakeside pad against Swan Pond')
+ const waters=land.waters.filter(w=>w.points.some(([x,z])=>x>550&&x<1130&&z< -554&&z> -1220))
+  .map(({points,level})=>({points:points.map(([x,z])=>[x,-z]),level}))
+ const grid=[]
+ for(let x=550;x<=1130;x+=2){
+  const row=[]
+  for(let w=554;w<=1220;w+=2)row.push(+land.height(x,-w).toFixed(3))
+  grid.push(row)
+ }
+ let seed=41729
+ const random=()=>((seed=seed*16807%2147483647)-1)/2147483646
+ const planting=[]
+ for(const [l,r,a,b,n] of [[822,1098,647,933,820],[657,889,1087,1204,247],[677,699,883,1012,50]]){
+  for(let i=0;i<n;i++){
+   const x=Math.round(l+(r-l)*random()),w=Math.round(a+(b-a)*random())
+   if(buildingPads.some(({bounds:[x0,x1,z0,z1]})=>x>=x0-4&&x<=x1+4&&-w>=z0-4&&-w<=z1+4))continue
+   if(land.roadDistance(x,-w)<3||land.waters.some(basin=>basin.distance(x,-w,5)<5))continue
+   if(planting.some(([u,v])=>(u-x)**2+(v-w)**2<54))continue
+   if(x<795&&w>1040&&w<1157||x<840&&w>885&&w<945||x>893&&x<935&&w>766&&w<809)continue
+   planting.push([x,w,land.height(x,-w)])
+  }
+ }
+ const shore=pond.points.map(([x,z])=>[x,-z,land.height(x,z)])
+ await mkdir('.work',{recursive:true})
+ await writeFile('.work/bamin-ground.json',JSON.stringify({grid,pads,waters,shore,planting,level:pond.level}))
+ console.log({pads,trees:planting.length,shore:shore.length})
+}finally{await server.close()}

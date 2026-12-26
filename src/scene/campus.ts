@@ -1,3 +1,9 @@
+import {northeastDistrict,prepareNortheast} from './northeast'
+import {baminDistrict,prepareBamin} from './bamin'
+import {northCoreDistrict,prepareNorthCore} from './northCore'
+import {medDistrict,prepareMed} from './med'
+import {oceanDistrict,prepareOcean} from './ocean'
+import {axisDistrict,prepareAxis} from './axis'
 import {southLabDistrict,prepareSouthLab} from './southLab'
 import {prepareSports,sportsDistrict} from './sports'
 import {nanguangDistrict,prepareNanguang} from './nanguang'
@@ -338,7 +344,9 @@ function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation)
  const sports=d.id===sportsDistrict.id
  if(d.id===nanguangDistrict.id)return prepareNanguang(scene,glazing)
  const furong=d.id===furongDistrict.id
- if(!d.parcels&&!sports&&!furong&&d.id!==southLabDistrict.id)return
+ if(d.id===baminDistrict.id)return prepareBamin(scene,glazing)
+ if(d.id===northeastDistrict.id)return prepareNortheast(scene,glazing)
+ if(!d.parcels&&!sports&&!furong&&d.id!==axisDistrict.id&&d.id!==oceanDistrict.id&&d.id!==medDistrict.id&&d.id!==northCoreDistrict.id&&d.id!==southLabDistrict.id)return
  const seen=new Set<T.Material>()
  scene.traverse(node=>{
   if (!(node instanceof T.Mesh)) return
@@ -351,6 +359,10 @@ function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation)
   if (m.name==='CampusLamp') glow(m,0xffddaa,2.65)
   if (m.name==='CampusInsignia') m.map=signage()
  })
+ if(d.id===axisDistrict.id)return prepareAxis(scene)
+ if(d.id===oceanDistrict.id)return prepareOcean(scene)
+ if(d.id===medDistrict.id)return prepareMed(scene)
+ if(d.id===northCoreDistrict.id)return prepareNorthCore(scene)
  if(sports)return prepareSports(scene)
  if(d.id===southLabDistrict.id)return prepareSouthLab(scene)
  if(furong)return prepareFurong(scene)
@@ -391,6 +403,12 @@ function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation)
 // architecture exports also have per-building pads and authored facade LODs.
 type CampusDistrict=District & {parcels?:boolean}
 export const districts:CampusDistrict[]=[
+ axisDistrict,
+ oceanDistrict,
+ medDistrict,
+ northCoreDistrict,
+ baminDistrict,
+ northeastDistrict,
  southLabDistrict,
  sportsDistrict,
  nanguangDistrict,

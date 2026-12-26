@@ -1,3 +1,8 @@
+import {inNortheastWall} from './northeastSite'
+import {inBaminWall} from './baminSite'
+import {northCoreBlocked} from './northCoreSite'
+import {medBlocked} from './medSite'
+import {oceanBlocked} from './oceanSite'
 import { sportsBlockedOnLoad, sportsFloor } from './sportsSite'
 import {inResidenceWall} from './nanguangSite'
 import {furongBlocked} from './furongSite'
@@ -44,6 +49,11 @@ export function bounds(l:number,r:number,a:number,b:number,height=6,tag='建筑'
 export function solid(x:number,z:number,w:number,d:number,height=6,tag='设施'){bounds(x-w*.5,x+w*.5,z-d*.5,z+d*.5,height,tag)}
 let ringBuilt=false
 export function obstacle(x:number,z:number,r:number,y=0,checkLimit:boolean|'restore'=true){
+ if(oceanBlocked(x,z,r,y,checkLimit==='restore'))return '东园溪学院区'
+ if(medBlocked(x,z,r,y,checkLimit==='restore'))return '医药学部'
+ if(northCoreBlocked(x,z,r,y,checkLimit==='restore'))return '北区场馆'
+ if(checkLimit==='restore'&&inBaminWall(x,z,r))return '八闽园'
+ if(checkLimit==='restore'&&inNortheastWall(x,z,r))return '东北宿舍区'
  if(checkLimit==='restore'&&sportsBlockedOnLoad(x,z,r))return '一期运动场'
  if(checkLimit==='restore'&&inResidenceWall(x,z,r))return '南光生活区'
  if(furongBlocked(x,z,r,y,checkLimit==='restore'))return '芙蓉生活区'

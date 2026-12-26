@@ -1,9 +1,16 @@
+import {northeastPads} from './northeastSite'
+import {baminPads} from './baminPads'
+import {northPads} from "./northCoreSite"
+import {medPads} from './medSite'
+import {hillRise,ridge,summit} from './medRidge'
+import {oceanPads} from './oceanSite'
+import {axisPads,stoneCrossing} from './axisSite'
 import {southLabPads} from './southLabSite'
 import {residencePads} from './nanguangSite'
 import {furongPads} from './furongSite'
 import vectors from './xiangan.json'
 import {createLandform,mix,smooth,type CampusSurvey,type Pad} from './landform'
-import {elevation,gradeAt,relief} from './terrain'
+import {elevation,gradeAt} from './terrain'
 import survey from './survey.json'
 
 // The source DSM contains roof and canopy returns. A lower envelope followed
@@ -46,6 +53,12 @@ export function roadGrade(x:number,z:number){
 export const buildingPads:Pad[]=[
  ...residencePads(roadGrade),
  ...southLabPads(roadGrade),
+ ...axisPads(roadGrade),
+ ...oceanPads(roadGrade),
+ ...medPads(roadGrade),
+ ...northPads(roadGrade),
+ ...baminPads(roadGrade),
+ ...northeastPads(roadGrade),
  ...furongPads(roadGrade),
  {id:'labs',bounds:[-135,-31,-140,-35],height:elevation(-43,-82)+.14,transition:16},
  {id:'hemu-east',bounds:[-111,-33,-214,-178],height:elevation(-53,-190)+.14,transition:15},
@@ -54,9 +67,11 @@ export const buildingPads:Pad[]=[
  {id:'oval',bounds:[34,242,-175,-26],height:elevation(144,-37)+.14,transition:18},
  {id:'courts',bounds:[24,227,-308,-214],height:elevation(52,-250)+.14,transition:10},
 ]
+const observatory=roadGrade(...summit)+hillRise
 export const xiangan:CampusSurvey={
- id:'xiangan',relief,roadGrade,pads:buildingPads,
+ id:'xiangan',relief:(x,z)=>ridge(x,z,observatory),roadGrade,pads:buildingPads,
  ...vectors as unknown as Pick<CampusSurvey,'boundary'|'roads'|'waters'>,
+ roads:[...vectors.roads as unknown as CampusSurvey["roads"],stoneCrossing],
  fringe:180
 }
 export const land=createLandform(xiangan)

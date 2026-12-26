@@ -400,6 +400,199 @@
         "src/scene/campus.ts",
         "src/scene/southLab.ts"
       ]
+    },
+    {
+      "id": "central-axis",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/CentralAxis.blend",
+      "export": "art/exports/CentralAxis.glb",
+      "output": "public/CentralAxis.glb",
+      "sources": [
+        "art/source/central_axis.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "src/scene/centralAxis.json"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Xiamen University Xiangan campus central axis, 2024.09 planning diagram, OpenStreetMap way 935741263 and surveyed lake polygons, 30 m terrain grade. Architectural details inferred.",
+      "license": "Project-original geometry. OpenStreetMap contributors, ODbL 1.0 (survey control points).",
+      "usedBy": [
+        "src/scene/axis.ts",
+        "src/scene/campus.ts"
+      ]
+    },
+    {
+      "id": "props-sorting",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/PropsSorting.blend",
+      "export": "art/exports/PropsSorting.glb",
+      "output": "public/PropsSorting.glb",
+      "sources": [
+        "art/source/props_sorting.py",
+        "art/source/sorting_export.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16"
+      ],
+      "origin": "Original four-stream sorting station and geometric pictograms. Two linked placements on Jingxian Road.",
+      "license": "Project-original geometry, no external textures",
+      "usedBy": [
+        "src/scene/sorting.ts"
+      ]
+    },
+    {
+      "id": "xa-ocean-eco",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/XA_OceanEco.blend",
+      "export": "art/exports/XA_OceanEco.glb",
+      "output": "public/XA_OceanEco.glb",
+      "sources": [
+        "art/source/xa_ocean_eco.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "tests/terrain/ocean_profile.mjs"
+      ],
+      "inputs": [
+        "src/scene/xiangan.json",
+        "src/scene/survey.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Project-original science courts and bridges. Placement estimates from the campus map and OpenStreetMap contributors (ODbL 1.0), see refs/来源.md.",
+      "license": "Project-original",
+      "usedBy": [
+        "src/scene/ocean.ts"
+      ]
+    },
+    {
+      "id": "xa-med-bio",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/XA_MedBio.blend",
+      "export": "art/exports/XA_MedBio.glb",
+      "output": "public/XA_MedBio.glb",
+      "sources": [
+        "art/source/xa_med_bio.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "tests/terrain/med_profile.mjs",
+        "src/scene/medRidge.ts"
+      ],
+      "inputs": [
+        "src/scene/xiangan.json",
+        "src/scene/survey.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Project-original medical campus and observatory. Placement estimates from the campus map and OpenStreetMap contributors (ODbL 1.0), see refs/来源.md.",
+      "license": "Project-original",
+      "usedBy": [
+        "src/scene/med.ts"
+      ]
+    },
+    {
+      "id": "xa-north-core",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/XA_NorthCore.blend",
+      "export": "art/exports/XA_NorthCore.glb",
+      "output": "public/XA_NorthCore.glb",
+      "sources": [
+        "art/source/xa_north_core.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [
+        "src/scene/xiangan.json",
+        "src/scene/survey.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Project-original north campus sports and academic buildings. Placement estimates from the campus map and OpenStreetMap contributors (ODbL 1.0), see refs/来源.md.",
+      "license": "Project-original",
+      "usedBy": [
+        "src/scene/northCore.ts"
+      ]
+    },
+    {
+      "id": "xa-bamin-hill",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/XA_BaminHill.blend",
+      "export": "art/exports/XA_BaminHill.glb",
+      "output": "public/XA_BaminHill.glb",
+      "sources": [
+        "art/source/xa_bamin_hill.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [
+        "src/scene/bamin.json",
+        "src/scene/baminPads.ts",
+        "tests/terrain/bamin_ground.mjs"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original Bamin waterfront, labs, driving range and hillside landscaping. Plan estimates from OpenStreetMap contributors (ODbL, refs/来源.md).",
+      "license": "Project-original geometry and plants, ODbL-1.0 for derived plan data",
+      "usedBy": [
+        "src/scene/bamin.ts"
+      ]
+    },
+    {
+      "id": "xa-dorms-ne",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/XA_DormsNE.blend",
+      "export": "art/exports/XA_DormsNE.glb",
+      "output": "public/XA_DormsNE.glb",
+      "sources": [
+        "art/source/xa_dorms_ne.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [
+        "src/scene/northeast.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original linked apartment modules, Nanan 1-13 and Furong 4-10. Plan estimates from OpenStreetMap contributors (ODbL, refs/来源.md).",
+      "license": "Project-original geometry and signs, ODbL-1.0 for derived plan data",
+      "usedBy": [
+        "src/scene/northeast.ts"
+      ]
     }
   ],
   "materialSets": [

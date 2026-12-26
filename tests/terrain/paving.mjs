@@ -25,7 +25,9 @@ try{
  // vertices. Sample just the street footprint instead of loading every tile.
  const heights=new Map()
  function node(x,z){
-  const key=x*1024+z
+  // Far-west pads extend beyond one kilometre. The former 1024 m stride
+  // aliased (-32, -1220) at Zhuang Jin with (-33, -196) at the east gate.
+  const key=x+','+z
   if(!heights.has(key))heights.set(key,Math.fround(terrainFloor(x,z)))
   return heights.get(key)
  }

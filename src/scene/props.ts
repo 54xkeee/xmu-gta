@@ -67,7 +67,7 @@ export function rod(
   o.quaternion.setFromUnitVectors(new V(0, 1, 0), u.normalize());
   return o;
 }
-export function bake(group: T.Group) {
+export function bake(group: T.Group, target: T.Object3D = world) {
   group.updateMatrixWorld(true);
   group.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
@@ -83,7 +83,7 @@ export function bake(group: T.Group) {
     const inst = new T.InstancedMesh(geo, m, mats.length);
     mats.forEach((a, i) => inst.setMatrixAt(i, a));
     inst.receiveShadow = inst.castShadow = true;
-    world.add(inst);
+    target.add(inst);
   }
   batches.clear();
 }

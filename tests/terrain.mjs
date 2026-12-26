@@ -86,7 +86,7 @@ try{
   assert.equal(crosses,Boolean(bridge))
   if(crosses)bridges++
  }
- assert.equal(bridges,4)
+ assert.equal(bridges,5)
  for(const bridge of land.bridges){
   const [x,h,z]=bridge.point(bridge.length/2,0)
   const water=land.waters.find(w=>w.distance(x,z,0)<0)
