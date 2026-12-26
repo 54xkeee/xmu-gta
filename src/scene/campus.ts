@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { world, loader, prepare, normalSurfaces, glow, texture, sheet, darkness, wetness } from './engine'
+import { world, loader, prepare, normalSurfaces, glow, lights, texture, sheet, darkness, wetness } from './engine'
 import {elevation} from './terrain'
+import {bounds,plan} from './site'
+import {streamParcels,type Parcel,type ParcelAsset} from './parcels'
 
 Object.assign(normalSurfaces, {
  CampusPearl: ['campus-granite', 4.16, 3.57, .62],
@@ -184,7 +186,7 @@ class Frontage extends T.LOD{
   }
  }
 }
-function mount(scene:T.Object3D) {
+function finishes(scene:T.Object3D) {
  prepare(scene)
  const seen=new Set<T.Material>()
  scene.traverse(node=>{
@@ -198,6 +200,10 @@ function mount(scene:T.Object3D) {
   if (m.name==='CampusLamp') glow(m,0xffddaa,2.65)
   if (m.name==='CampusInsignia') m.map=signage()
  })
+}
+// The architecture viewer uses a surveyed terrain mesh. The playable road
+// currently has a flat 14 cm sidewalk, already included in the GLB's grade.
+function jingxian(scene:T.Object3D,surveyed:boolean){
  const parts:T.Object3D[]=[]
  const plots=new Map<string,T.Group>()
  for(const node of [...scene.children]){
@@ -210,7 +216,7 @@ function mount(scene:T.Object3D) {
    root=new T.Group()
    plots.set(id,root)
    root.name='Jingxian_'+id
-   root.position.y=elevation(...plot.pad)
+   if(surveyed)root.position.y=elevation(...plot.pad)
    scene.add(root)
   }
   root.add(node)
@@ -228,23 +234,77 @@ function mount(scene:T.Object3D) {
  scene.add(new Frontage(parts))
  // Visibility runs before child projection during Three's recursive scene walk.
  scene.children.unshift(scene.children.pop()!)
- scene.updateMatrixWorld(true)
- world.add(scene)
 }
-export async function campus(){
- const assets=await Promise.all(['Campus','CampusWest'].map(name=>loader.loadAsync('/'+name+'.glb')))
- for (const asset of assets) mount(asset.scene)
- const solids:number[][]=[
-  [-55.41,-32.65,-139.36,-35.64],
-  [-110.5,-33.82,-213.16,-178.84],
-  [-55.36,-34.46,-310.54,-237.46],
-  [-35,-33.12,-281.92,-275.08],
- ]
- for (const step of eastSteps){
-  for (const direction of [-1,1]){
-   const z=step.z+direction*(step.width*.5)
-   solids.push([-33,step.x+.045,z-.174,z+.174])
+
+interface CampusBlock extends Parcel {
+ layout?:(scene:T.Object3D,surveyed:boolean)=>void
+ collisions?:(scene:T.Object3D)=>Parameters<typeof bounds>[]
+}
+
+function eastWalls():Parameters<typeof bounds>[]{
+ const walls:Parameters<typeof bounds>[]=[[-55.41,-32.65,-139.36,-35.64]]
+ for(const step of eastSteps){
+  const half=step.width*.5
+  walls.push([-33,step.x,step.z-half,step.z+half,step.rise*step.count,'台阶'])
+  for(const z of [step.z-half,step.z+half])
+   walls.push([-33,step.x+.045,z-.174,z+.174,1.5,'扶手'])
+ }
+ return walls
+}
+
+// Add world-space GLBs here. Only the two original packs need Jingxian's
+// named subplots and facade LOD. Bounds include bridges and roof overhangs.
+export const campusBlocks:readonly CampusBlock[]=[
+ {id:'campus',url:'/Campus.glb',bounds:[-85,-30,-142,-33],
+  layout:jingxian,collisions:eastWalls},
+ {id:'campus-west',url:'/CampusWest.glb',bounds:[-153,-31,-313,-33],
+  layout:jingxian,collisions:()=>[
+   [-110.5,-33.82,-213.16,-178.84],
+   [-55.36,-34.46,-310.54,-237.46],
+   [-35,-33.12,-281.92,-275.08],
+  ]},
+]
+
+async function loadBlock(block:CampusBlock,surveyed:boolean):Promise<ParcelAsset>{
+ const {scene}=await loader.loadAsync(block.url)
+ const removeWalls:(()=>void)[]=[]
+ // Capture only resources owned by this GLB, before prepare() assigns shared
+ // engine textures, glazing uniforms or the canvas signage atlas.
+ const geometry=new Set<T.BufferGeometry>(),materials=new Set<T.Material>(),maps=new Set<T.Texture>()
+ scene.traverse(node=>{
+  if(!(node instanceof T.Mesh))return
+  geometry.add(node.geometry)
+  for(const m of Array.isArray(node.material)?node.material:[node.material])materials.add(m)
+ })
+ for(const m of materials)for(const v of Object.values(m))if(v instanceof T.Texture)maps.add(v)
+ return {
+  mount(){
+   finishes(scene)
+   block.layout?.(scene,surveyed)
+   scene.updateMatrixWorld(true)
+   for(const wall of block.collisions?.(scene)??[])removeWalls.push(bounds(...wall))
+   world.add(scene)
+  },
+  dispose(){
+   scene.removeFromParent()
+   for(const remove of removeWalls)remove()
+   for(let i=lights.length-1;i>=0;i--)if(materials.has(lights[i].m))lights.splice(i,1)
+   for(const g of geometry)g.dispose()
+   for(const m of materials)m.dispose()
+   for(const map of maps)map.dispose()
   }
  }
- return {solids}
+}
+
+function createCampus(surveyed:boolean){
+ return streamParcels(campusBlocks,block=>loadBlock(block,surveyed))
+}
+let stream:ReturnType<typeof createCampus>
+// Preserve the no-argument entry point for tests/arch's surveyed preview.
+export function campus(x?:number,z?:number){
+ stream??=createCampus(x===undefined)
+ return stream.start(x??plan.spawn.x,z??plan.spawn.z)
+}
+export function updateCampus(x:number,z:number){
+ stream.update(x,z)
 }

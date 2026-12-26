@@ -51,7 +51,7 @@ npm run preview -- --port 4187
 macOS 本地试玩也可直接双击运行 [启动.command](启动.command)（基于本地 Python HTTP 服务，关闭终端即停止）。
 
 > [!NOTE]
-> 公开仓库严格排除了本地私有角色文件（`public/NaiLong.glb`），当前 `src/scene/engine.ts` 默认主角加载路径正在切换至仓库内置的原创角色库 `public/Cast.glb`。切换完成前，全新克隆直接运行游戏前端会提示缺少 `/NaiLong.glb`，不影响工具链、测试、建模审计与构建检查。
+> 默认主角和行李箱来自仓库内置的 `public/Cast.glb`。全新克隆即可进入游戏。本地自定义角色的配置见[工作流](docs/WORKFLOW.md#本地角色)。
 
 ## 操作说明
 

@@ -56,5 +56,27 @@ flowchart LR
 ## 打包与公开仓库注意事项
 
 - `art/pack`、`art/source/transport_build.sh` 与 `tests/arch/bake.sh` 均已委托至 `tools/pack.py`，确保所有入口走同一受检管线。
-- 历史遗留项：当前 `src/scene/engine.ts` 仍直接加载本地私有模型 `/NaiLong.glb`。在公开构建/发布前需将主角加载切换到公开资产 `Cast.glb`；`tools/check.py` 目前对此给出明确 `[WARN]` 提示。
+- 正式构建仅使用公开角色。自定义角色请放在项目根目录的 `local/`，避免 Vite 将其从 `public/` 复制到 `dist/`。
 - Git LFS 暂未在本机启用；[.gitattributes](../.gitattributes) 已预留 LFS 注释配置，若公开资产体积持续增长再由发起人统一决定是否启用。
+
+### 本地角色
+
+开发时可在根目录的 `.env.local` 中写入 `VITE_LOCAL_AVATAR=/local/avatar.glb` 后重启 Vite。模型需提供旧骨架的手脚关节及 `Idle`、`Walk` 动画。加载失败或骨架不匹配时回退到内置新生。删除配置即可恢复默认。模型和配置均留在本机。
+
+### 新地块接入
+
+将米制、世界坐标的 GLB 放入 `public/`，在 `art/manifest.json` 登记来源和产物，并在 `src/scene/campus.ts` 的 `campusBlocks` 增加记录。下例中的路径与范围仅示范字段含义。
+
+```ts
+{
+ id:'example', url:'/Example.glb', bounds:[10,80,-520,-440],
+ loadRadius:320, unloadRadius:360,
+ collisions:()=>[[18,33,-486,-474,12,'楼体']],
+}
+```
+
+范围顺序为 `[minX, maxX, minZ, maxZ]`，北向为 +X，西向为 −Z。距离从玩家算到矩形最近点。进入加载半径时开始请求，超过卸载半径才移除模型、灯光和碰撞。默认加载距离为 320 米，卸载距离多 40 米。东门出生点能看到现有两个包，因此启动时都在加载范围内。
+
+`collisions` 可省略，返回的每一项按 `bounds` 函数的顺序填写矩形、高度与名称。需要调整节点的地块可提供 `layout`。仅原敬贤路两包使用 `jingxian` 布局，保留原立面细节分级和建筑预览的测绘高程。
+
+`npm test` 会加载仓库中的角色和地块进行无窗口测试。启动开发或预览服务后，可运行 `tools/slot --budget 4050,1300,512 node tests/public-game.mjs http://127.0.0.1:4187/` 检查画面和交互。端口按服务地址调整，Chromium 路径可用 `CHROME_BIN` 指定。测试通过存档定位到交互点，截图写入 `.work/`。

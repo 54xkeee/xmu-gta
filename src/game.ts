@@ -4,45 +4,35 @@ import {
   world,
   cam,
   renderer,
-  actor,
   architecture,
+  updateCampus,
   solid, obstacle, plan,
   level,
   light,
   pi,
   V,
 } from "./world";
-import { group, bag, cycle, human, car, shadow } from "./people";
+import { group, cycle, human, car, shadow } from "./people";
+import { loadPlayer } from "./scene/player";
+import { bag } from "./scene/cast";
 const hud = document.querySelector("main")!,
   tip = document.querySelector("footer")!,
   info = document.querySelector("aside")!,
   toast = document.querySelector("#toast")!;
-const [dragon] = await Promise.all([actor, architecture()]);
-const root = group(),
-  person = group(root),
-  hero = dragon.scene;
-person.add(hero);
-hero.traverse((o) => (o.castShadow = true));
-let bounds = new T.Box3().setFromObject(hero, true),
-  ratio = 1.78 / bounds.getSize(new V()).y;
-hero.scale.setScalar(ratio);
-hero.position.y = -bounds.min.y * ratio;
-shadow(root, 1.68, 1.32);
-const mixer = new T.AnimationMixer(hero),
-  clips = Object.fromEntries(
-    dragon.animations.map((a) => [a.name, mixer.clipAction(a)]),
-  );
-let motion = clips.Idle.play();
-const feet = ["Joint_51", "Joint_57"].map((n) => hero.getObjectByName(n)!);
-const arms = ["Joint_36", "Joint_44"].map((n) => hero.getObjectByName(n)!);
+const [player] = await Promise.all([loadPlayer(), architecture()]);
+const root = group(), person = player.root;
+root.add(person);
+shadow(root);
 const attendant = human(2, true);
 attendant.root.position.set(13.36, 0.14, -37);
 attendant.root.rotation.y = -pi / 2;
 const bike = cycle(),
-  caseObj = bag(),
+  luggage = bag(), caseObj = luggage.root,
   helpers = [human(1, true), human(2, true), human(3, true)],
   crowd = Array.from({ length: 14 }, (_, i) => human(i)),
   cars = [car(0xe6e6db), car(0x355775)];
+world.add(caseObj);
+const luggageShadow = shadow(caseObj, 0.7, 0.55);
 for (let i = 0; i < 7; i++) {
   let parked = cycle();
   parked.g.position.set(13.95, 0.14, 7.33 + i * 1.22);
@@ -120,6 +110,7 @@ function board() {
   speed = 0;
   auto = false;
 }
+let greetUntil = 0;
 function interact() {
   if (p.ride) return say("下车后办理");
   if (dist(plan.desk.x,plan.desk.z) < 4) {
@@ -129,6 +120,7 @@ function interact() {
       p.people[p.helper][0] = helpers[p.helper].root.position.x;
       helpers[p.helper].root.userData.side = 0;
       p.helper = -1;
+      greetUntil = t + 1.1;
       p.status = 2;
       p.path = [];
       say("拿好箱子，欢迎来厦大！");
@@ -136,6 +128,7 @@ function interact() {
     }
     if (p.status !== 3) {
       p.status = 3;
+      greetUntil = t + 1.1;
       say("登记完成，开学快乐！");
       save();
     }
@@ -144,6 +137,7 @@ function interact() {
   let i = nearby();
   if (p.status === 0 && i >= 0) {
     p.status = 1;
+    greetUntil = t + 1.1;
     p.helper = i;
     p.path = [[p.x, p.z]];
     say("好呀！我拉箱子，咱们红棚见。");
@@ -268,6 +262,7 @@ let camLen = 4.9,
   turn = 0;
 function frame(dt: number) {
   t += dt;
+  updateCampus(p.x, p.z);
   if (t > timer) toast.textContent = "";
   let forward = auto ? 1 : key("KeyW") - key("KeyS"),
     side = key("KeyD") - key("KeyA");
@@ -346,33 +341,14 @@ function frame(dt: number) {
   bike.g.position.set(p.bx, (f + b) / 2, p.bz);
   bike.g.rotation.set(-Math.atan2(f - b, 1.1), pi - p.ba, 0, "YXZ");
   bike.wheels.forEach((o) => (o.rotation.x = phase));
-  root.position.set(p.x, y, p.z);
-  root.rotation.y = pi - p.heading;
-  person.position.y = p.ride ? 0.57 : 0;
-  person.rotation.x = p.ride ? 0.17 : 0;
-  person.visible = !first;
-  let active = p.ride ? clips.Idle : speed > 0.08 ? clips.Walk : clips.Idle;
-  if (motion !== active) {
-    motion.fadeOut(0.19);
-    motion = active.reset().fadeIn(0.19).play();
-  }
-  mixer.update(dt * (speed > 3 && !p.ride ? 1.63 : 1));
   if (p.ride) {
-    for (let i = 0; i < 2; i++) {
-      const side = i * 2 - 1,
-        a = bike.crank.rotation.x;
-      feet[i].position.set(
-        0.235 * side,
-        (0.34 + side * 0.16 * Math.cos(a) - 0.57) / ratio,
-        (side * 0.16 * Math.sin(a) + 0.11) / ratio,
-      );
-      arms[i].position.set(side * 0.53, 0.15, 0.32);
-      arms[i].rotation.x = -1;
-    }
-  } else if (p.helper < 0) {
-    arms[1].position.set(0.84, 0.33, -0.04);
-    arms[1].rotation.x = 0.47;
+    root.position.copy(bike.g.position);
+    root.quaternion.copy(bike.g.quaternion);
+  } else {
+    root.position.set(p.x, y, p.z);
+    root.rotation.set(0, pi - p.heading, 0);
   }
+  player.pose(t, dt, speed, t < greetUntil, p.helper < 0, p.ride ? bike.crank.rotation.x : undefined);
   let near = nearby();
   helpers.forEach((a, i) => {
     let u = p.people[i],
@@ -419,23 +395,31 @@ function frame(dt: number) {
     a.pose(t, walking, !p.status && near === i);
   });
   const owner = p.helper >= 0 ? helpers[p.helper].root : root;
-  const target = owner.localToWorld(
-    new V(
-      p.helper >= 0 ? 0.47 : p.ride ? 0 : 0.648,
-      0,
-      p.ride && p.helper < 0 ? -0.58 : -0.05,
-    ),
-  );
-  let d = dist(target.x, target.z, p.lx, p.lz),
-    step = Math.min(1, ((d > 1 ? 4.2 : 10) * dt) / Math.max(d, 0.001));
-  p.lx += (target.x - p.lx) * step;
-  p.lz += (target.z - p.lz) * step;
-  caseObj.position.set(
-    p.lx,
-    p.ride && p.helper < 0 ? 0.734 : level(p.lx, p.lz),
-    p.lz,
-  );
-  caseObj.rotation.y = owner.rotation.y;
+  const onRack = p.helper < 0 && p.ride;
+  const inHand = p.helper < 0 && !p.ride && player.grip;
+  caseObj.quaternion.copy(owner.quaternion);
+  luggageShadow.visible = !onRack;
+  if (onRack) {
+    luggage.retract();
+    caseObj.position.copy(owner.localToWorld(new V(0, 0.7385, -0.584)));
+  } else if (inHand) {
+    // The palm target is 0.917 m high. Match the telescoping rail while
+    // keeping its wheels on the local walking surface.
+    luggage.retract((0.956 - 0.917) / 0.298);
+    inHand.getWorldPosition(caseObj.position);
+    caseObj.position.sub(luggage.grip.position.clone().applyQuaternion(caseObj.quaternion));
+    caseObj.position.y = level(caseObj.position.x, caseObj.position.z);
+  } else {
+    luggage.retract(0);
+    const target = owner.localToWorld(new V(p.helper >= 0 ? 0.47 : 0.648, 0, -0.05));
+    const d = dist(target.x, target.z, p.lx, p.lz);
+    const step = Math.min(1, ((d > 1 ? 4.2 : 10) * dt) / Math.max(d, 0.001));
+    p.lx += (target.x - p.lx) * step;
+    p.lz += (target.z - p.lz) * step;
+    caseObj.position.set(p.lx, level(p.lx, p.lz), p.lz);
+  }
+  p.lx = caseObj.position.x;
+  p.lz = caseObj.position.z;
   crowd.forEach((a, i) => {
     let x = i === 0 ? Math.sin(t * 0.43) * 8 : i % 2 ? -7.2 : 10.18,
       z = i === 0 ? -53 : -6 - ((i * 18 + t * 1.16) % 248);

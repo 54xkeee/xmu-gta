@@ -12,11 +12,24 @@ export const walls:Wall[]=[]
 const cells=new Map<number,Wall[]>(),cell=8
 export function bounds(l:number,r:number,a:number,b:number,height=6,tag='建筑'){
  const q={l,r,a,b,height,tag};walls.push(q)
+ const keys:number[]=[]
  for(let i=Math.floor(l/cell);i<=Math.floor(r/cell);i++){
   for(let j=Math.floor(a/cell);j<=Math.floor(b/cell);j++){
    const k=1000*i+j
    let c=cells.get(k);if(!c){c=[];cells.set(k,c)}
    c.push(q)
+   keys.push(k)
+  }
+ }
+ // A parcel may unload while a neighbouring wall still occupies the same cells.
+ return ()=>{
+  const index=walls.indexOf(q)
+  if(index<0)return
+  walls.splice(index,1)
+  for(const key of keys){
+   const bucket=cells.get(key)!
+   bucket.splice(bucket.indexOf(q),1)
+   if(!bucket.length)cells.delete(key)
   }
  }
 }

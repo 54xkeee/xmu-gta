@@ -154,7 +154,8 @@
       "origin": "Original student/volunteer cast & luggage; face/hand topology derived from MakeHuman Community MPFB2 CC0 data (see refs/cast/README.md and refs/cast/LICENSE.ASSETS.md)",
       "license": "Project-original + CC0-1.0 (MPFB2 data)",
       "usedBy": [
-        "src/scene/cast.ts"
+        "src/scene/cast.ts",
+        "src/scene/player.ts"
       ]
     },
     {
@@ -217,11 +218,9 @@
       "sources": [],
       "inputs": [],
       "packOptions": [],
-      "origin": "Client-supplied character kept strictly local; excluded from public Git history. Public runtime swap to Cast.glb is pending integration.",
+      "origin": "Client-supplied character kept strictly local; excluded from public Git history.",
       "license": "Private / local-only (not redistributed)",
-      "usedBy": [
-        "src/scene/engine.ts"
-      ]
+      "usedBy": []
     },
     {
       "id": "jingxian-legacy",

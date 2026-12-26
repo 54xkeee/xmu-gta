@@ -180,15 +180,47 @@ export function human(index:number,role:Role='student'){
  const blinkHome=b.Lids.position.clone()
  const scratch=new V(),target=new V()
  let step=seed,previous=Number.NaN,didWave=0,didPull=0,level=-1
- function pose(t:number,speed:number,wave:boolean,pulling:boolean){
+ // Match cycle() in people.ts in bike-local metres. Sharing its pitch in
+ // game.ts means neither pedal nor grip depends on the slope of the road.
+ function pedal(crank:number){
+  pelvis.position.set(0,1.079/scale,-.18/scale)
+  pelvis.quaternion.identity()
+  rotation(chest.quaternion,.53,0,0)
+  chestPivot.copy(chest.position).add(pelvis.position)
+  rotation(head.quaternion,-.49,0,0)
+  for(const side of sides){
+   const {s,hip,ankle,footRotation,thigh,arm,shoulder,wrist,handRotation}=side
+   hip.copy(thigh.position).add(pelvis.position)
+   // Place the sole over the pedal top, 8 cm ahead of the ankle.
+   ankle.set(s*.167/waist,(.34+s*.16*cos(crank)+.0175)/scale+.089,(s*.16*sin(crank)-.08)/scale)
+   side.leg(pelvis.quaternion,hip,ankle,footRotation.identity(),s*.12,0,1)
+   shoulder.copy(arm.position).applyQuaternion(chest.quaternion).add(chestPivot)
+   rotation(handRotation,-.68,s*Math.PI/2,0)
+   wrist.set(s*.26/waist,1.09/scale,.28/scale)
+   scratch.copy(grip.position)
+   scratch.x*=s
+   wrist.sub(scratch.applyQuaternion(handRotation))
+   side.reach(chest.quaternion,shoulder,wrist,handRotation,s*.64,-.14,-1)
+   side.curl.rotation.z=-s*1.07
+   side.fold.rotation.z=-s*1.05
+   side.thumb.rotation.y=s*.445
+  }
+ }
+ function pose(t:number,speed:number,wave:boolean,pulling:boolean,crank?:number){
   const first=!Number.isFinite(previous)||t<previous||t-previous>.45
   const dt=first?0:t-previous
   previous=t
-  const distance=cam.position.distanceToSquared(root.position)
+  const distance=cam.position.distanceToSquared(root.getWorldPosition(scratch))
   const next=distance<42?0:distance<289?1:2
   if(next!==level){
    lod.forEach((mesh,i)=>{mesh.visible=i===next;mesh.castShadow=next<2||distance<900})
    level=next
+  }
+  if(crank!==undefined){
+   previous=Number.NaN
+   b.Lids.position.copy(blinkHome)
+   pedal(crank)
+   return
   }
   const v=clamp(Math.abs(speed)/scale,0,2.65)
   const travel=ease(v/.76)
