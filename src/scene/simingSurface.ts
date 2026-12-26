@@ -1,3 +1,7 @@
+import {corePaths} from './simingCoreSite'
+import {coastPaths} from './simingCoastSite'
+import { haiyunPaths } from './haiyunSite'
+import { cuts } from './furongHills'
 import * as T from 'three'
 import { xs, zs, roads, field, lakes, sea, walkLine, contains, type Terrain, type XY } from './simingTerrain'
 
@@ -26,6 +30,9 @@ function paintGround() {
     c.strokeStyle = colour
     c.stroke()
   }
+  corePaths(c)
+  coastPaths(c)
+  haiyunPaths(c)
   for (const r of roads) line(r.points, r.width + 3, '#d9d3bd')
   for (const r of roads) line(r.points, r.width, r.width >= 9 ? '#656361' : '#8c8881')
   c.setLineDash([4, 6])
@@ -151,8 +158,29 @@ export function surface(scene: T.Scene, { heights }: Terrain) {
   mesh.setAttribute('uv', new T.BufferAttribute(uv, 2))
   mesh.setIndex(new T.BufferAttribute(triangles, 1))
   mesh.computeVertexNormals()
-  const ground = new T.MeshLambertMaterial({ vertexColors: true, map: paintGround() })
+  const ground = new T.MeshLambertMaterial({
+    vertexColors: true,
+    map: paintGround(),
+  })
   ground.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec3 terrainPos;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nterrainPos=position;')
+    s.fragmentShader =
+      'varying vec3 terrainPos;\n' +
+      s.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `
+      #include <clipping_planes_fragment>
+      vec2 axis=normalize(vec2(69.4,1004.1));
+      vec2 delta=terrainPos.xz-vec2(-191.4,962.8);
+      float run=dot(delta,axis);
+      float across=dot(delta,vec2(axis.y,-axis.x));
+      float h=terrainPos.y-26.175+.0063946*run;
+      if(run>0. && run<1006.495 && abs(across)<4.01 && h<2.+2.5*sqrt(max(0.,1.-across*across/16.)))discard;
+      ${cuts}
+    `,
+      )
     s.fragmentShader = s.fragmentShader.replace(
       '#include <color_fragment>',
       `
@@ -190,6 +218,7 @@ export function surface(scene: T.Scene, { heights }: Terrain) {
         )
     }
     const pond = new T.Mesh(waterGeometry(heights, y, lake?.points), water)
+    pond.name = lake?.name ?? "海面"
     pond.receiveShadow = true
     scene.add(pond)
   }

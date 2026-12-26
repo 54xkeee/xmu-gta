@@ -293,6 +293,116 @@
       "origin": "Earlier unpacked East Gate GLB kept locally for side-by-side comparison; excluded from Git history.",
       "license": "Local-only legacy artifact",
       "usedBy": []
+    },
+    {
+      "id": "sm-qunxian-songen",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SM_QunxianSongen.blend",
+      "export": "art/exports/SM_QunxianSongen.glb",
+      "output": "public/sm/QunxianSongen.glb",
+      "sources": [
+        "art/source/sm_qunxian_songen.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "src/scene/simingCore.json"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Siming campus, local Qunxian Gate datum. Qunxian arcades, Jiageng skyline and Furong Lake. Survey points from the OSM campus plan, heights inferred from the existing Siming terrain.",
+      "license": "Project-original geometry. OpenStreetMap contributors, ODbL 1.0 (survey control points). Copernicus GLO-30.",
+      "usedBy": [
+        "src/scene/siming.ts",
+        "src/scene/simingCore.ts"
+      ]
+    },
+    {
+      "id": "sm-shangxian-baicheng",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SM_ShangxianBaicheng.blend",
+      "export": "art/exports/SM_ShangxianBaicheng.glb",
+      "output": "public/sm/ShangxianBaicheng.glb",
+      "sources": [
+        "art/source/sm_shangxian_baicheng.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "src/scene/simingCoast.json"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Siming campus. Jiannan Hall, Shangxian terraces, Yanwu sports ground and Baicheng bridge. OSM road vectors and building outlines. Heights tied to survey-siming and an inferred stand profile.",
+      "license": "Project-original geometry. OpenStreetMap contributors, ODbL 1.0 (survey control points). Copernicus GLO-30.",
+      "usedBy": [
+        "src/scene/siming.ts",
+        "src/scene/simingCoast.ts"
+      ]
+    },
+    {
+      "id": "sm-furong-tunnel",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SM_FurongTunnel.blend",
+      "export": "art/exports/SM_FurongTunnel.glb",
+      "output": "public/sm/FurongTunnel.glb",
+      "sources": [
+        "art/source/sm_furong_tunnel.py",
+        "art/source/fabricate.py",
+        "art/source/campus.py"
+      ],
+      "inputs": [
+        "src/scene/furongRoute.ts"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original Furong tunnel lining, campus scenery and hill murals. OpenStreetMap way 151338217 and local terrain.",
+      "license": "Project-original geometry, ODbL-1.0 for footprints",
+      "usedBy": [
+        "src/scene/furongWalk.ts"
+      ]
+    },
+    {
+      "id": "sm-haiyun",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SM_Haiyun.blend",
+      "export": "art/exports/SM_Haiyun.glb",
+      "output": "public/sm/Haiyun.glb",
+      "sources": [
+        "art/source/sm_haiyun.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [
+        "src/scene/haiyunSite.ts",
+        "tests/terrain/haiyun_ground.mjs",
+        "src/scene/survey-siming.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original Haiyun teaching court and 16 linked residence buildings. Plan estimates from OpenStreetMap contributors (ODbL, refs/来源.md).",
+      "license": "Project-original geometry and signs, ODbL-1.0 for derived plan data",
+      "usedBy": [
+        "src/scene/haiyun.ts"
+      ]
     }
   ],
   "materialSets": [

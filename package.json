@@ -20,7 +20,7 @@
     "build": "tsc --noEmit && vite build && python3 tools/check.py --dist",
     "preview": "vite preview",
     "collab:tasks": "python3 tools/collab.py tasks",
-    "test:siming": "node --experimental-strip-types --test tests/siming.test.mjs",
+    "test:siming": "node --experimental-strip-types --test tests/siming.test.mjs && node tests/terrain/simingCore.mjs && node tests/terrain/simingCoast.mjs && node --experimental-strip-types tests/terrain/furongRoute.mjs && node tests/terrain/furongGrip.mjs && node tests/terrain/haiyun.mjs && node tests/terrain/simingJoint.mjs",
     "posttest": "npm run test:siming"
   },
   "keywords": [],

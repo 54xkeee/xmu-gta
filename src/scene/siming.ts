@@ -1,3 +1,12 @@
+import {loadHaiyun,mountHaiyun} from './haiyun'
+import {settleHaiyun} from './haiyunSite'
+import { loadSimingCoast, mountSimingCoast } from './simingCoast'
+import { settleCoast } from './simingCoastSite'
+import { loadSimingCore, mountSimingCore, furongReflection } from './simingCore'
+import { settleCore } from './simingCoreSite'
+import { furongHills } from './furongHills'
+import { renderer, cam as camera } from './engine'
+import { furongWalk } from './furongWalk'
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { loadTerrain, sea, lakes, contains } from './simingTerrain'
@@ -6,9 +15,9 @@ import { details } from './simingDetails'
 import './siming.css'
 
 const scene = new T.Scene()
-const camera = new T.PerspectiveCamera(57, 1, 0.8, 7600)
-const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-document.body.append(renderer.domElement)
+camera.near = 0.08
+camera.far = 7600
+camera.fov = 57
 renderer.toneMapping = T.NeutralToneMapping
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
@@ -30,15 +39,25 @@ orbit.maxPolarAngle = Math.PI * 0.49
 const sun = new T.DirectionalLight(0xffeed4)
 sun.castShadow = true
 sun.shadow.mapSize.set(3072, 3072)
-Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -350, near: 5, far: 1580 })
+Object.assign(sun.shadow.camera, {
+  left: -350,
+  right: 350,
+  top: 350,
+  bottom: -350,
+  near: 5,
+  far: 1580,
+})
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.normalBias = 0.2
 sun.shadow.bias = -0.0002
 const sky = new T.HemisphereLight(0xdcecff, 0xd6bba1)
 scene.add(sun, sun.target, sky)
 const loader = new T.TextureLoader()
-const [terrain, ...skies] = await Promise.all([
+const [terrain, core, coast, haiyun, ...skies] = await Promise.all([
   loadTerrain(),
+  loadSimingCore(),
+  loadSimingCoast(),
+  loadHaiyun(),
   ...['day', 'rain', 'night'].map(async (name) => {
     const texture = await loader.loadAsync('/materials/sky-' + name + '.webp')
     texture.mapping = T.EquirectangularReflectionMapping
@@ -46,8 +65,17 @@ const [terrain, ...skies] = await Promise.all([
     return texture
   }),
 ] as const)
+settleCore(terrain)
+settleCoast(terrain)
+furongHills(terrain)
+settleHaiyun(terrain)
+const buildingWeather = mountSimingCore(core, skies)
+const coastWeather = mountSimingCoast(coast, skies)
+const haiyunWeather = mountHaiyun(haiyun, skies)
+scene.add(core, coast, haiyun)
 const time = surface(scene, terrain)
 const bulb = details(scene, terrain)
+const reflect = furongReflection(scene, renderer, camera, sea + lakes[0].level)
 
 const rainPos = new Float32Array(2800 * 6)
 for (let i = 0; i < rainPos.length; i += 6) {
@@ -78,6 +106,24 @@ const stops: [string, number, number, number, number, number][] = [
   ['凌云坡道', -46, 940, -178, 108, 841],
   ['海韵园', -699, 2026, -1060, 164, 2295],
   ['演武匝道', -562, 643, -633, 71, 704],
+  ['群贤楼群', -51, 187, -114, 22, 132],
+  ['颂恩楼', 16, 373, -80, 96, 530],
+  ['群贤校门', 0, 0, 14, 7, -27],
+  ['大南校门', 202, 415, 229, 13, 404],
+  ['湖心亭', -76, 505, -110, 9, 461],
+  ['建南石阶', -327, 441, -420, 7, 403],
+  ['上弦望海', -405, 427, -340, 16, 437],
+  ['白城天桥', -514, 884, -583, 37, 815],
+  ['演武场', -215, 186, -357, 94, 200],
+  ['胡里山', -913, 1322, -1005, 45, 1411],
+  ['海韵中庭', -683, 2011, -744, 59, 2115],
+  ['海韵公寓', 27, 2114, -115, 99, 2167],
+  ['海韵五号', 9, 2008, -14, 21, 2002],
+  ['海韵入口', -102, 2026, -122, 24, 1973],
+  ['凌云公寓', 44, 891, -65, 87, 774],
+  ['凌云隧道', -255, 1355, -286, 40, 1349],
+  ['芙蓉四', -160, 795, -191, 47, 736],
+  ['思源谷入口', -13, 1006, -17, 52, 988],
 ]
 const hud = document.querySelector('main')!
 hud.className = 'siming'
@@ -89,7 +135,9 @@ hud.innerHTML = `
 // Keep attribution visible in photo mode. Xiang'an may already supply the OSM link.
 const credit = document.createElement('div')
 credit.className = 'siming-credit'
-const osm = document.querySelector<HTMLAnchorElement>('a.credit[href="https://www.openstreetmap.org/copyright"]') ?? document.createElement('a')
+const osm =
+  document.querySelector<HTMLAnchorElement>('a.credit[href="https://www.openstreetmap.org/copyright"]') ??
+  document.createElement('a')
 osm.classList.remove('credit')
 osm.href = 'https://www.openstreetmap.org/copyright'
 osm.target = '_blank'
@@ -97,10 +145,14 @@ osm.rel = 'noopener'
 osm.textContent = '© OpenStreetMap contributors'
 credit.append(osm, ' · Copernicus GLO-30')
 document.body.append(credit)
+const walk = await furongWalk(scene, camera)
 const weather = document.querySelector<HTMLButtonElement>('#weather')!
 let mode = 0
 function setWeather(m: number) {
   mode = m
+  buildingWeather(m)
+  coastWeather(m)
+  haiyunWeather(m)
   weather.textContent = ['晴天', '雨天', '夜晚'][mode] + '  ↻'
   scene.background = skies[m]
   scene.backgroundIntensity = [1.05, 0.76, 0.175][m]
@@ -117,7 +169,9 @@ const controls = stops.map(([label, x, z, u, v, w]) => {
   const button = document.createElement('button')
   button.textContent = label
   button.onclick = () => {
-    for (const b of controls) b.setAttribute('aria-pressed', String(b === button))
+    for (const b of Array.from(hud.querySelectorAll('nav button'))) b.setAttribute('aria-pressed', String(b === button))
+    orbit.enabled = true
+    walk.enter(0)
     orbit.target.set(x, floor(x, z), z)
     camera.position.set(u, v, w)
     orbit.update()
@@ -128,6 +182,21 @@ const controls = stops.map(([label, x, z, u, v, w]) => {
 function floor(x: number, z: number) {
   const level = lakes.find((l) => contains(l.points, x, z))?.level ?? 0
   return Math.max(sea + level, terrain.ground(x, z))
+}
+for (const [name, side] of [
+  ['隧道西口', 1],
+  ['隧道中段', 2],
+  ['隧道东口', -1],
+] as const) {
+  const button = document.createElement('button')
+  button.textContent = name
+  button.onclick = () => {
+    for (const item of Array.from(hud.querySelectorAll('nav button')))
+      item.setAttribute('aria-pressed', String(button === item))
+    orbit.enabled = false
+    walk.enter(side)
+  }
+  hud.querySelector('nav')!.append(button)
 }
 controls[0].click()
 window.addEventListener('keydown', (e) => {
@@ -141,6 +210,18 @@ function animate(ms: number) {
   const dt = Math.min(0.1, (ms - previous) / 1000)
   previous = ms
   time.value = ms / 1000
+  if (walk.frame(ms / 1000, dt, mode)) {
+    rain.visible = false
+    if (!sun.shadow.map || camera.position.distanceTo(sun.target.position) > 48) {
+      sun.target.position.copy(camera.position)
+      sun.position.copy(camera.position).add(new T.Vector3(-412, 660, 378))
+      renderer.shadowMap.needsUpdate = true
+    }
+    renderer.render(scene, camera)
+    requestAnimationFrame(animate)
+    return
+  }
+  rain.visible = mode === 1
   orbit.update()
   const target = orbit.target
   target.x = T.MathUtils.clamp(target.x, -1120, 1430)
@@ -163,6 +244,7 @@ function animate(ms: number) {
     }
     rainGeometry.attributes.position.needsUpdate = true
   }
+  reflect(ms, mode)
   renderer.render(scene, camera)
   requestAnimationFrame(animate)
 }

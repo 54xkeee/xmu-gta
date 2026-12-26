@@ -1,3 +1,7 @@
+import { furongTreeExclusion } from './furongHills'
+import {coreObstacle} from './simingCoreSite'
+import {coastObstacle,coastTreeClear} from './simingCoastSite'
+import { haiyunTreeExclusion } from './haiyunSite'
 import * as T from 'three'
 import {
   roads,
@@ -178,7 +182,7 @@ export function details(scene: T.Scene, terrain: Terrain) {
           Y = a.y + t * dy
         const bottom = ground(X, Z) - 1
         // Enclose the rotated pier footprint (2.1 x 1.65) in a 1.34 m disc.
-        if (Y - bottom > 2 && clearsRoads(X, Z, 1.4) && clear(X, Z, bottom, Y - 1, 1.4, road))
+        if (Y - bottom > 2 && !coastObstacle(X, Z, 2.8) && clearsRoads(X, Z, 1.4) && clear(X, Z, bottom, Y - 1, 1.4, road))
           place(bridge, X, (bottom + Y) / 2 - 0.5, Z, 2.1, Y - bottom - 1, 1.65, yaw)
         const px = X + (width * 0.48 * dz) / len,
           pz = Z - (width * 0.48 * dx) / len
@@ -207,7 +211,7 @@ export function details(scene: T.Scene, terrain: Terrain) {
       const X = x + nx * (width / 2 + 0.65),
         Z = z + nz * (width / 2 + 0.65),
         Y = ground(X, Z)
-      if (!clearsRoads(X, Z, 0.35) || !clear(X, Z, Y - 0.1, Y + 4.9, 0.44)) continue
+      if (coreObstacle(X, Z, 1) || coastObstacle(X, Z, 1) || !clearsRoads(X, Z, 0.35) || !clear(X, Z, Y - 0.1, Y + 4.9, 0.44)) continue
       place(posts, X, Y + 2.3, Z, 0.14, 4.8, 0.14)
       place(lamps, X, Y + 4.76, Z, 0.62, 0.28, 0.62)
     }
@@ -237,6 +241,11 @@ export function details(scene: T.Scene, terrain: Terrain) {
         y = ground(x, z)
         break
       }
+    }
+    if (furongTreeExclusion(x, z, r) || coreObstacle(x, z, r) || !coastTreeClear(x, z, r) || haiyunTreeExclusion(x, z, r)) {
+      // Keep later tree locations stable. Skip the same five style draws.
+      for (let j = 0; j < 5; j++) rand()
+      continue
     }
     place(timber, x, y + height * 0.4, z, 0.55, height * 1.25, 0.55)
     place(canopy, x, y + height, z, r, r * (0.57 + rand() * 0.55), r * 0.91, rand() * Math.PI)
