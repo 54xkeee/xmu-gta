@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test:terrain": "node --experimental-strip-types --test tests/terrain-mesh.mjs && node tests/terrain.mjs && node tests/terrain/bridges.mjs && node tests/terrain/shore.mjs && node tests/terrain/paving.mjs && node tests/terrain/entrances.mjs",
+    "test:terrain": "node --experimental-strip-types --test tests/terrain-mesh.mjs && node tests/terrain.mjs && node tests/terrain/bridges.mjs && node tests/terrain/shore.mjs && node tests/terrain/paving.mjs && node tests/terrain/entrances.mjs && node tests/terrain/sports.mjs && node tests/terrain/nanguang.mjs && node tests/terrain/furong.mjs && node tests/terrain/southLab.mjs",
     "pretest": "npm run test:terrain",
     "budget": "python3 tools/budget.py",
     "pilot": "python3 tools/slot --budget 1940,940,220 blender --factory-startup -b -t 3 --disable-autoexec --python-exit-code 1 -P tools/pilot.py -- 1 2",

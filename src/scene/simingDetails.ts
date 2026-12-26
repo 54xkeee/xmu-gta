@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { plantCrowns } from './simingCrowns'
 import {
   roads,
   field,
@@ -254,7 +255,6 @@ export function details(scene: T.Scene, terrain: Terrain) {
   batch(posts, new T.MeshLambertMaterial({ color: 0x3a494a }))
   batch(lamps, bulb)
   batch(timber, new T.MeshLambertMaterial({ color: 0x65553d }), new T.CylinderGeometry(0.43, 0.57, 1, 5))
-  const trees = batch(canopy, new T.MeshLambertMaterial(), new T.IcosahedronGeometry(1, 0))
-  crowns.forEach((colour, i) => trees.setColorAt(i, colour))
-  return bulb
+  const updateCrowns = plantCrowns(scene, canopy, crowns)
+  return { bulb, updateCrowns }
 }

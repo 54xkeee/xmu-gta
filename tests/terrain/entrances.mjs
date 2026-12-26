@@ -27,14 +27,14 @@ try{
  const parser=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const pending=[]
  loader.loadAsync=url=>{
-  assert.equal(url,'/Campus.glb')
-  const promise=readFile('public/Campus.glb').then(data=>
+  assert.ok(['/Campus.glb','/SportsPhase1.glb'].includes(url))
+  const promise=readFile('public'+url).then(data=>
    parser.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),''))
   pending.push(promise)
   return promise
  }
  const update=streamCampus()
- // This point requests Campus but stays outside the CampusWest load radius.
+ // Campus and the stadium share this sight line. CampusWest remains out of range.
  const enter=async()=>{
   update(70,-82)
   await Promise.all(pending.splice(0))
@@ -73,10 +73,13 @@ try{
    assert.equal(obstacle(side>0?front:back,s.z,.43),'建筑')
    assert.equal(obstacle(edge+side*.5,s.z,.43),'')
   }
-  update(400,-82)
+  update(860,-82)
   assert.equal(walls.length,0)
   assert.equal(world.getObjectByName('Jingxian_E05'),undefined)
   for(const p of points)assert.equal(level(p.x,p.z),p.ground,'stale step')
  }
  console.log({treadSamples:points.length,maxError})
 }finally{await server.close()}
+
+// Run the courtyard and Hemu checks with fresh scene state after E05 unload.
+await import('./south.mjs')

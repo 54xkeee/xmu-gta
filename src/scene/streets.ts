@@ -1,3 +1,4 @@
+import {receiveLampLight} from './jingxianLights'
 import {mountLandscape} from './landscape'
 import {gradeAt} from './terrain'
 import * as T from 'three'
@@ -83,7 +84,7 @@ function road(key:string,w:number,h:number,tint:number,r:number,norm:number,mult
   `)
  }
  m.customProgramCacheKey=()=>'roadPBR02'
- return m
+ return receiveLampLight(m,darkness)
 }
 export function streets(){
  const tar=road('tarmac',5.95,5.95,0xd1d2d5,.92,.62,1.12)
@@ -133,12 +134,16 @@ export function streets(){
    const verge=cross?asphalt:z>=-6?paths:fields
    if(s<0){
     const serviceDrive=!cross&&z< -21&&z> -157
-    strip(verge,13.8,13.8,21.6,21.6)
-    strip(serviceDrive?asphalt:verge,21.6,21.6,26.6,26.6)
-    const labEdge=serviceDrive&&z<-63&&z>-101?paths:verge
+    // Route from the service drive and sidewalk to the lab and Hemu
+    // stairs. Reuse the existing triangles for rain, grade and contact.
+    const lobby=(z>=-62&&z<-56)||(z>=-119&&z<-113)||(z>=-101&&z<-63)
+    const hemu=z>=-277&&z<-271
+    const labEdge=(serviceDrive&&lobby)||hemu?paths:verge
+    strip(hemu?paths:verge,13.8,13.8,21.6,21.6)
+    strip(serviceDrive?asphalt:labEdge,21.6,21.6,26.6,26.6)
     strip(labEdge,26.6,26.6,31,31)
     strip(labEdge,31,31,31.8,31.8)
-    strip(serviceDrive?paths:verge,31.8,31.8,32,32)
+    strip(serviceDrive?paths:labEdge,31.8,31.8,32,32)
    }else{
     strip(verge,13.8,13.8,24,24)
     strip(verge,24,24,32,32)
@@ -174,6 +179,7 @@ export function streets(){
   fields.finish(lawn,'Verges')!,curbs.finish(concrete,'Kerbstones')!,gutter.finish(concrete,'Channels')!
  ])
  const worn=surface(new T.MeshStandardMaterial({color:0xf8ecd3,vertexColors:true,roughness:.83}),'cut',.78,.78,.46)
+ receiveLampLight(worn,darkness)
  worn.color.multiplyScalar(1.52)
  white.finish(worn,'Zebra crossings');let ypaint=worn.clone();ypaint.onBeforeCompile=worn.onBeforeCompile;ypaint.customProgramCacheKey=worn.customProgramCacheKey
  ypaint.color.setHex(0xffcc66);yellow.finish(ypaint,'Median')
@@ -192,8 +198,9 @@ export function streets(){
   }
  }
  const tactileMat=surface(new T.MeshStandardMaterial({color:0xdaa054,roughness:.88,vertexColors:true}),'cut',1,1,.55)
+ receiveLampLight(tactileMat,darkness)
  tactileMat.color.multiplyScalar(1.53);tactile.finish(tactileMat,'Tactile slabs')
- caps.finish(new T.MeshStandardMaterial({color:0xe9b96d,roughness:.91}),'Raised strips')
+ caps.finish(receiveLampLight(new T.MeshStandardMaterial({color:0xe9b96d,roughness:.91}),darkness),'Raised strips')
  const metal=0x484849
  for(let s of [-1,1])for(let z=21;z> -324;z-=13){
   if(junction(s,z)<2.4)continue

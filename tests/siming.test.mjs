@@ -185,7 +185,7 @@ async function renderedScene() {
   const scene = new Scene()
   try {
     const { details } = await server.ssrLoadModule('/src/scene/simingDetails.ts')
-    details(scene, terrain)
+    scene.userData.updateCrowns = details(scene, terrain).updateCrowns
   } finally {
     await server.close()
   }
@@ -370,4 +370,57 @@ test('rendered rails, piers, posts and lamps clear elevated lanes and ground roa
     gaps,
     bends.map(() => [0, 0]),
   )
+})
+
+test('crown LOD keeps each planting, hue and shadow exactly once as the camera moves', async () => {
+  const { Vector3 } = await import('three')
+  const scene = await renderedScene()
+  const { updateCrowns } = scene.userData
+  const near = scene.getObjectByName('Siming_Crowns_Near')
+  const far = scene.getObjectByName('Siming_Crowns_Far')
+  const count = far.count
+  function placements() {
+    const result = new Map()
+    for (const mesh of [near, far]) {
+      assert.ok(mesh.castShadow && mesh.receiveShadow)
+      for (let i = 0; i < mesh.count; i++) {
+        const transform = mesh.instanceMatrix.array.subarray(i * 16, i * 16 + 16)
+        result.set(transform.join(), mesh.instanceColor.array.subarray(i * 3, i * 3 + 3).join())
+      }
+    }
+    assert.equal(near.count + far.count, count)
+    assert.equal(result.size, count)
+    return result
+  }
+  const original = placements()
+  assert.equal(near.visible, false)
+  let extraTriangles = 0
+  for (const eye of [
+    [-108, 105, 1197], [-178, 108, 841], [-195, 76, 400], [-1130, 430, 920],
+  ]) {
+    const camera = new Vector3(...eye)
+    assert.equal(updateCrowns(camera), true)
+    assert.deepEqual(placements(), original)
+    const version = near.instanceMatrix.version
+    assert.equal(updateCrowns(camera), false)
+    assert.equal(near.instanceMatrix.version, version)
+    if (eye[1] === 430) {
+      assert.equal(near.visible, false)
+      assert.equal(near.count, 0)
+    } else {
+      assert.ok(near.visible && near.count > 0 && near.count < 512)
+      for (const mesh of [near, far]) {
+        for (let i = 0; i < mesh.count; i++) {
+          const centre = new Vector3().fromArray(mesh.instanceMatrix.array, i * 16 + 12)
+          assert.ok(mesh === near ? centre.distanceTo(camera) <= 245 : centre.distanceTo(camera) >= 215)
+          if (mesh === near) assert.ok(mesh.boundingSphere.containsPoint(centre))
+        }
+      }
+      const extra = (near.geometry.attributes.position.count - far.geometry.attributes.position.count) / 3
+      extraTriangles = Math.max(extraTriangles, near.count * extra)
+    }
+    console.log({ eye, near: near.count, far: far.count })
+  }
+  assert.ok(extraTriangles > 0 && extraTriangles < 100000)
+  console.log({ extraTriangles })
 })

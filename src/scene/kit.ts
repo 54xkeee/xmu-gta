@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { loader, prepare, normalSurfaces, sheet, world } from './engine'
+import { lampPosts, streetUsers } from './jingxianLights'
 import { elevation } from './terrain'
 import { bounds, level } from './site'
 import { moduleWidth, registerSpeedBump } from './surface_physics'
@@ -109,7 +110,7 @@ export async function scatterKit(
   }
 }
 
-export function jingxianKit() {
+export async function jingxianKit() {
   const items: Placement[] = []
   for (const z of [-27.5, -62.5])
     for (let i = -6; i < 6; i++)
@@ -127,11 +128,18 @@ export function jingxianKit() {
       },
     )
   }
-  for (const z of [-30, -42, -59, -66]) {
+  for (const post of lampPosts) {
     items.push(
-      { name: 'Kit_Lamp_Single', x: -8.15, z, heading: 0 },
-      { name: 'Kit_Bench_Stone', x: -12.93, z, heading: -Math.PI / 2 },
+      post,
+      { name: 'Kit_Bench_Stone', x: -12.93, z: post.z, heading: -Math.PI / 2 },
     )
   }
-  return scatterKit(items, level, { recoverOnLoad: true, tagPrefix: jingxianKitPrefix })
+  const district = await scatterKit(items, level, { recoverOnLoad: true, tagPrefix: jingxianKitPrefix })
+  streetUsers.value++
+  const detached = () => {
+    district.root.removeEventListener('removed', detached)
+    streetUsers.value--
+  }
+  district.root.addEventListener('removed', detached)
+  return district
 }

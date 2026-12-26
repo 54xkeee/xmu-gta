@@ -7,6 +7,33 @@ const district={
  loadRadius:5,unloadRadius:8,
 }
 
+test('failed reservations wait for the player to clear the vacant footprint',async t=>{
+ t.mock.method(console,'warn',()=>{})
+ const clock=t.mock.method(performance,'now',()=>10)
+ let attempts=0,reserved=0,mounts=0
+ const update=streamDistricts([{
+  ...district,
+  canRetry:x=>x>3,
+  reserve(){reserved++;return ()=>reserved--},
+ }],async()=>{
+  if(++attempts===1)throw Error('offline')
+  return 1
+ },()=>mounts++,()=>{})
+ update(1,1)
+ await Promise.resolve()
+ clock.mock.mockImplementation(()=>5010)
+ update(1,1)
+ assert.deepEqual([attempts,reserved,mounts],[1,0,0])
+ update(4,1)
+ assert.equal(reserved,1)
+ await Promise.resolve()
+ assert.deepEqual([attempts,reserved,mounts],[2,0,1])
+ update(50,50)
+ update(1,1)
+ await Promise.resolve()
+ assert.deepEqual([attempts,reserved,mounts],[3,0,2])
+})
+
 test('nearest footprint, hysteresis and collision lifetime',async()=>{
  const events=[]
  const update=streamDistricts([{
@@ -120,4 +147,29 @@ test('a failed request backs off and retries without interrupting the frame loop
  update(1,1)
  await Promise.resolve()
  assert.equal(mounts,1)
+})
+
+test('temporary entrance reservations are released on cancel, failure and handover',async()=>{
+ for(const result of ['cancel','failure','mount']){
+  const data=Promise.withResolvers(),events=[]
+  const tick=streamDistricts([{
+   ...district,
+   reserve(){events.push('reserve');return ()=>events.push('free')},
+   collisions(){events.push('walls');return ()=>events.push('remove')},
+  }],()=>data.promise,()=>events.push('mount'),()=>events.push('release'))
+  tick(0,0);tick(1,1)
+  assert.deepEqual(events,['reserve'])
+  if(result==='cancel')tick(40,40)
+  const warn=console.warn
+  try{
+   if(result==='failure'){
+    console.warn=()=>events.push('error')
+    data.reject(Error('decode'))
+   }else data.resolve(1)
+   await new Promise(resolve=>setImmediate(resolve))
+  }finally{console.warn=warn}
+  tick(40,40)
+  assert.deepEqual(events,result==='cancel'?['reserve','release','free']:
+   result==='failure'?['reserve','error','free']:['reserve','mount','walls','free','remove','release'])
+ }
 })

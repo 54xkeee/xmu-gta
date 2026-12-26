@@ -122,6 +122,26 @@ def hmc_eaves():
   b.bar(PLASTER,(-3.85,-3.85,13.48),(.1,.1,14.788),.327,.151,.96)
  done()
 
+def threshold(b,label,xx):
+ # All doors meet the same 3 × 119 mm rise. Match the open bay to
+ # the independently authored plan and fail early if its pitch moved.
+ spec=SOUTH_SITE['landings'][label]
+ point=b.tr@Vector((xx,0,0))
+ assert hypot(point.x-spec['x'],point.y-spec['west'])<.001,label
+ w=spec['width']
+ steps(b,None,xx,w,3,1.86)
+ for side in (-1,1):
+  x=xx+side*w/2
+  for y in (-1.66,-.24):
+   b.tube(METAL,(x,y,.55),(x,y,1.44+.17*y),.032,n=8)
+  b.tube(METAL,(x,-1.83,1.129),(x,-.05,1.432),.044,n=8)
+ ledge(b,METAL,xx,-1.013,4.242,w*.67,.329,.089,.76)
+ ledge(b,LIGHT,xx,-1.013,4.187,w*.63,.261,.031,.91)
+ ledge(b,CUT,xx,-1.243,4.405,w+.84,3.172,.22,.91)
+ for side in (-1,1):
+  x=xx+side*w*.435
+  b.bar(METAL,(x,-.04,5.37),(x,-2.57,4.521),.069,.069,.79)
+
 def hmc_sides():
  # Long side rhythm on the aerial, 10 bays × 7.5 m on the published section.
  b,f,done=setpart('HMC_Wings',(-110,180,.14),0,HALL,False)
@@ -137,10 +157,10 @@ def hmc_sides():
    if i<10:
     xx=x+3.75
     if i in (2,7):
-     room(b,xx,.141,.263,5.223,3.85)
+     room(b,xx,.141,.357,5.223,3.756)
      strips(b,METAL,xx,.153,2.173,5.268,3.835,.122)
      for j in (-1,0,1):rect(b,METAL,xx+j*1.282,.122,2.19,.139,.161,3.82,.74)
-     ledge(b,CUT,xx,-.889,.104,5.481,2.454,.21,.91)
+     threshold(b,'HMC_'+('E' if a==0 else 'W')+('1' if i==2 else '2'),xx)
     else:
      room(b,xx,.303,.842,5.234,2.737)
      strips(b,METAL,xx,.29,2.208,5.224,2.711,.094)
@@ -167,7 +187,7 @@ def reduced_lights(b,x,z,w,h,y=.35,n=4,frame=METAL,openings=True):
  for j in range(1,n):
   face(b,frame,x+w*(j/n-.5),y-.047,z,.079,h,.82)
  face(b,frame,x,y-.054,z+h*.62,w,.085,.84)
-def regular_wall(b,L,bays,kind,entry=False,secondary=False):
+def regular_wall(b,L,bays,kind,entry=None,secondary=False):
  # Four stored floors, brickwork above a granite arcade. The side wing of #4
  # and the outlying laboratories have different structural pitches.
  H=18.16 if kind=='cream' else 17.42
@@ -176,7 +196,16 @@ def regular_wall(b,L,bays,kind,entry=False,secondary=False):
  pitch=L/bays
  panel(b,STONE,0,L,-3,4.86,.562,.5,.86)
  panel(b,wall,0,L,4.86,H,.537,.91,.68)
- rect(b,STONE,L*.5,.5,.339,L+.189,.782,.649,.71)
+ # Split the granite plinth at the doorway. A continuous sill would run
+ # 306 mm above the top tread, straight across the door leaves.
+ gate=4 if entry=='E05R' else bays//2
+ ends=[(-.0945,L+.0945)]
+ if entry:
+  centre=pitch*(gate+.5)
+  half=SOUTH_SITE['landings'][entry]['width']*.5
+  ends=[(-.0945,centre-half),(centre+half,L+.0945)]
+ for left,right in ends:
+  rect(b,STONE,(left+right)*.5,.5,.339,right-left,.782,.649,.71)
  rect(b,CUT,L*.5,.413,4.86,L+.37,.817,.196,1)
  for i in range(bays+1):
   x=pitch*i
@@ -187,13 +216,20 @@ def regular_wall(b,L,bays,kind,entry=False,secondary=False):
   rect(b,CUT,x,.391,H-.477,p+.289,.914,.273,.84)
   if i==bays:continue
   xx=x+pitch/2
-  if kind=='cream':
+  if entry and i==gate:
+   if kind=='cream':
+    arch(b,None,xx,pitch-1.27,2.335,.35,.357,True)
+   else:
+    door(b,None,xx,pitch-1.58,4.02,.434,.357)
+   for sign in (-1,1):
+    x=xx+sign*.151
+    b.tube(CUT,(x,.155,1.05),(x,.155,1.91),.022,n=7)
+    for z in (1.08,1.88):
+     ledge(b,METAL,x,.271,z,.048,.239,.046,.86)
+   threshold(b,entry,xx)
+  elif kind=='cream':
    span=pitch-1.27
    arch(b,None,xx,min(span,4.39),2.335,.35,1.011)
-  elif entry and i==bays//2:
-   door(b,None,xx,pitch-1.58,4.02,.434,.342)
-   steps(b,None,xx,pitch-1.28,3,1.86)
-   ledge(b,CUT,xx,-1.243,4.405,pitch+.075,3.172,.22,.91)
   else:
    span=pitch-1.521
    reduced_lights(b,xx,1.283,span,2.41,.347,5,openings=False)
@@ -242,7 +278,8 @@ def academic(label,origin,L,W,kind,bays,collection,secondary=False):
  for angle,o,k,side in [(pi/2,origin,L,'north'),(0,(x-W,y,z),W,'east'),(pi,(x,y+L,z),W,'west'),(-pi/2,(x-W,y+L,z),L,'south')]:
   b.tr=local(o,angle)
   if side in ('north','south'):
-   regular_wall(b,L,bays,kind,side=='north',secondary or side=='south')
+   gate='south' if label=='E05R' else 'north'
+   regular_wall(b,L,bays,kind,label if side==gate else None,secondary or side=='south')
   else:endplate(b,W,kind,label=='HMA' and side=='east')
  done()
  h=18.65 if kind=='cream' else 17.958
@@ -271,12 +308,13 @@ def fourth():
  # The U-shaped court seen in the Energy College aerial is linked by two
  # three-storey open corridors, not by a plain wall across the lawn.
  academic('E05R',(-59,104,.14),35,20,'cream',6,SOUTH,True)
- connector('E05R_Joining',(-59,124,.14),0,4,4.8)
+ connector('E05R_Joining')
  academic('E04',(-84,36,.14),61,21,'cream',10,SOUTH,True)
  academic('E04_Side',(-112,36,.14),103,22,'cream',17,SOUTH,True)
  b,f,done=setpart('E04_Gallery',(-112,36,.14),0,SOUTH,False)
  panel(b,STONE,0,7,-1,5.09,.462,.58,.82)
- door(b,None,3.5,6.12,4.104,.337,.361)
+ door(b,None,3.5,6.12,4.104,.337,.357)
+ threshold(b,'E04_East',3.5)
  for i in range(3):
   reduced_lights(b,3.5,5.235+i*4.315,6.786,4.095,.151,9)
   rect(b,PLASTER,3.5,.169,5.227+i*4.3,7.17,.388,.197,.98)
@@ -284,7 +322,7 @@ def fourth():
  for d in (0,1.63):ledge(b,PLASTER,3.5,8,17.12+d,7.32,16,.54,.91)
  done()
  roof('E04_EastRoof',(-134,36,.14),0,50,16,18.63,3.985,1.813,False,SOUTH)
- connector('E04_Backwalk',(-112,124,.14),0,33,4.573)
+ connector('E04_Backwalk')
 
 def west():
  base()
@@ -293,8 +331,8 @@ def west():
  academic('HMA',(-35,238,.14),72,20,'red',9,COURT)
  academic('HMB',(-90,252,.14),58,20,'red',8,COURT,True)
  academic('HMS',(-127,192,.14),76,23,'red',10,COURT,True)
- connector('HMA_Bridge',(-90,260,.14),0,35,4.193)
+ connector('HMA_Bridge')
+ planting('HMA')
  fourth()
- save('CampusWest')
- export('CampusWest')
+ save_district('CampusWest')
 if __name__=='__main__':west()

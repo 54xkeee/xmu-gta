@@ -12,7 +12,7 @@ document.body.append(renderer.domElement)
 renderer.toneMapping = T.NeutralToneMapping
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
-// Fixed sun and scenery. Regenerate only when the user moves the shadow focus.
+// Fixed sun. Refresh on a new focus or once the canopy LOD settles.
 renderer.shadowMap.autoUpdate = false
 function resize() {
   renderer.setSize(innerWidth, innerHeight)
@@ -47,7 +47,7 @@ const [terrain, ...skies] = await Promise.all([
   }),
 ] as const)
 const time = surface(scene, terrain)
-const bulb = details(scene, terrain)
+const { bulb, updateCrowns } = details(scene, terrain)
 
 const rainPos = new Float32Array(2800 * 6)
 for (let i = 0; i < rainPos.length; i += 6) {
@@ -137,6 +137,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code.startsWith('Digit')) controls[Number(e.key) - 1]?.click()
 })
 let previous = 0
+let canopyShadowAt = Infinity
 function animate(ms: number) {
   const dt = Math.min(0.1, (ms - previous) / 1000)
   previous = ms
@@ -149,10 +150,12 @@ function animate(ms: number) {
   const eye = camera.position
   eye.y = Math.max(eye.y, floor(eye.x, eye.z) + 3)
   camera.lookAt(target)
-  if (target.distanceTo(sun.target.position) > 85 || !sun.shadow.map) {
+  if (updateCrowns(eye)) canopyShadowAt = ms + 200
+  if (target.distanceTo(sun.target.position) > 85 || !sun.shadow.map || ms >= canopyShadowAt) {
     sun.target.position.copy(target)
     sun.position.copy(target).add(new T.Vector3(-412, 660, 378))
     renderer.shadowMap.needsUpdate = true
+    canopyShadowAt = Infinity
   }
   if (rain.visible) {
     rain.position.copy(eye)

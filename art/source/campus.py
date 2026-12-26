@@ -8,12 +8,17 @@ sys.path.insert(0,os.path.dirname(os.path.realpath(__file__)))
 from fabricate import *
 from math import cos,sin,pi,hypot
 from random import Random
+import json
+
+SOUTH_SITE=json.loads((ROOT/'src/scene/jingxianSouth.json').read_text())
+LEAF='CampusLeaf'
+
 
 STONE='CampusPearl';PLASTER='CampusPale';BRICK='CampusRed';CUT='CampusCut'
 GLASS='CampusGlass';METAL='CampusAlu';ROOF='CampusTiles';LIGHT='CampusLamp'
 MASON='CampusPiers';INSIGNIA='CampusInsignia'
 MATERIALS={
- STONE:('b8b9b8',.75),PLASTER:('e5e4db',.77),BRICK:('994c39',.85),CUT:('c7bea9',.73),
+ LEAF:('ffffff',.81),STONE:('b8b9b8',.75),PLASTER:('e5e4db',.77),BRICK:('994c39',.85),CUT:('c7bea9',.73),
  GLASS:('34495b',.164,.42), METAL:('2c353e',.36,.37),ROOF:('c85937',.68),
  INSIGNIA:('ffffff',.39,.3),LIGHT:('e7eded',.25,.12),MASON:('b5b2a6',.79)
 }
@@ -406,16 +411,76 @@ def roof(label,origin=(-33,36,.14),angle=pi/2,L=103,W=22,h=19.16,rise=3.83,over=
  # Dark roof plane under the vent strip
  soffit(b,0,L,0,W,h-.018,.36)
  done()
-def connector(label,origin,angle=0,L=30,d=4.93):
+def planting(plot):
+ # Each linked bed includes fluted granite ends, clipped hedge, young tree
+ # and its own local contact skirt. One vertex-colour material per planting.
+ b=Batch()
+ random=Random(722)
+ def stone(x,y,z,w,d,h,c):
+  b.box(LEAF,x,y,z,w,d,h,color=rgb(c))
+ stone(0,0,.146,1.02,4.72,.352,'827b6d')
+ stone(0,0,.31,1.09,4.81,.073,'bbb6a6')
+ stone(0,0,.35,.88,4.58,.023,'463825')
+ for i in range(6):
+  for side in [-1,1]:
+   stone(side*.516,(i-2.5)*.782,.173,.026,.75,.171,'a59e8e')
+ for i in range(11):
+  y=(i-5)*.4
+  h=random.uniform(.21,.34)
+  b.sphere(LEAF,random.uniform(-.08,.08),y,.53,.47,.45,h,7,4,color=rgb(random.choice(['587639','3d602d','507534'])))
+ for i in range(46):
+  y=random.uniform(-2.21,2.21)
+  b.sphere(LEAF,random.uniform(-.36,.36),y,.742,.126,.19,.13,5,3,color=rgb(random.choice(['819849','668438','a8ac56'])))
+ bark=rgb('665243')
+ b.tube(LEAF,(0,0,.32),(.07,.02,2.37),.107,.071,n=8,color=bark)
+ for j in range(7):
+  a=2.4*j
+  x,y=.56*cos(a),.92*sin(a)
+  z=2.56+j*.187
+  b.tube(LEAF,(.06,.02,1.7+j*.087),(x,y,z),.053,.022,n=6,color=bark)
+  b.sphere(LEAF,x,y,z,.62,.76,.62,7,4,color=rgb(random.choice(['395227','446930','476f37'])))
+  for side in [-1,1]:
+   b.sphere(LEAF,x+side*.25,y+.14*side,z+.42,.47,.46,.35,6,3,color=rgb(random.choice(['699143','719c45','8da54c'])))
+ spec=SOUTH_SITE['beds'][plot]
+ mother=b.finish(plot+'_Planter','Plantings')
+ for i,y in enumerate(spec['west']):
+  ob=mother
+  if i:
+   ob=mother.copy()
+   coll('Plantings').objects.link(ob)
+  ob.name=plot+'_Planter_'+str(i)
+  ob.location=(spec['x'],y,.14)
+  ob.rotation_euler.z=pi*(i%2)
+
+def connector(label):
+ link=SOUTH_SITE['links'][label]
+ origin=(link['x'],link['west'],.14)
+ angle,L,d,n=0,link['length'],link['depth'],link['pairs']
  # Open-air pedestrian corridor linking the lab buildings to the south
  b,f,done=setpart(label,origin,angle,'05 · Connecting galleries',False)
- for i in range(4):
-  x=.59+(L-1.18)*i/3
+ for i in range(n):
+  x=.59+(L-1.18)*i/(n-1)
   for y in (.52,d-.52):
    ledge(b,STONE,x,y,2.699,1.025,1.034,5.398,.84)
    ledge(b,CUT,x,y,5.245,1.34,1.35,.23,.94)
    ledge(b,CUT,x,y,.43,1.19,1.18,.86,.75)
    ledge(b,PLASTER,x,y,9.34,.844,.858,8.071,.98)
+ # Beams sit between the columns, with soffit fixtures above the passage.
+ for i in range(n-1):
+  length=(L-1.18)/(n-1)
+  x=.59+length*(i+.5)
+  for y in (.52,d-.52):
+   ledge(b,STONE,x,y,5.189,length,.607,.494,.87)
+   for sign in (-1,1):
+    start=x+sign*(length*.5-.45)
+    b.bar(CUT,(start,y,4.27),(start-sign*min(1.12,length*.3),y,5.02),.29,.314,.91)
+   ledge(b,METAL,x,y,4.919,.834,.279,.063,.84)
+   ledge(b,LIGHT,x,y,4.884,.773,.247,.019,.95)
+  if length>4:
+   for z in (5.61,9.41):
+    for y in (0,d):
+     for k in range(-3,4):
+      ledge(b,METAL,x+k*length/8,y,z+.959,.06,.06,.133,.87)
  for z in (5.61,9.41,13.21):
   ledge(b,CUT,L*.5,d*.5,z-.032,L,d-.154,.38,.72)
   for y in (0,d):
@@ -424,6 +489,27 @@ def connector(label,origin,angle=0,L=30,d=4.93):
    if z<13:ledge(b,METAL,L*.5,y,z+1.01,L,.096,.071,.69)
  done()
 
+def save_district(name):
+ # Preserve the previous editable scene, including any hand edits, and
+ # never serialize a machine-local file browser directory into the .blend.
+ from shutil import copy2
+ from time import time_ns
+ path=ROOT/'art'/f'{name}.blend'
+ if path.exists():
+  archive=ROOT/'.work/jingxian-south-backup'
+  archive.mkdir(exist_ok=True,parents=True)
+  copy2(path,archive/f'{name}-{time_ns()}.blend')
+ (ROOT/'art/exports').mkdir(exist_ok=True)
+ B.context.scene.render.filepath='//'
+ for screen in B.data.screens:
+  for area in screen.areas:
+   for space in area.spaces:
+    if space.type=='FILE_BROWSER' and space.params:
+     space.params.directory=b'//'
+ B.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+ B.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
+ export(name)
+
 def build():
  base()
  north('E05_North',(-33,36,.14))
@@ -431,8 +517,8 @@ def build():
  end_wall('E05_West',(-33,139,.14),pi)
  north('E05_Court',(-55,139,.14),-pi/2,False)
  roof('E05_Crest')
- connector('E05_Bridge',(-84,44,.14),0,29)
- save('Campus')
- export('Campus')
+ connector('E05_Bridge')
+ planting('E05')
+ save_district('Campus')
 rng=Random(63408)
 if __name__=='__main__':build()

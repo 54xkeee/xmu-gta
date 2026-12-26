@@ -5,6 +5,9 @@ export type District = {
  bounds:Footprint[]
  loadRadius:number
  unloadRadius:number
+ // Reserve narrow entrances during async decode and shader warm-up.
+ reserve?:()=>()=>void
+ canRetry?:(x:number,z:number)=>boolean
  collisions?:()=>()=>void
 }
 
@@ -28,7 +31,9 @@ export function streamDistricts<T extends District,Asset>(
  async function enter(state:typeof states[number]){
   const {d}=state
   state.pending=true
+  let cancel:(()=>void)|undefined
   try{
+   cancel=d.reserve?.()
    const asset=await load(d)
    try{
     if(state.wanted&&warmup)await warmup(d,asset)
@@ -36,6 +41,7 @@ export function streamDistricts<T extends District,Asset>(
     mount(d,asset)
     const remove=d.collisions?.()
     state.detach=()=>{remove?.();release(asset)}
+    state.retryAt=0
    }finally{
     if(!state.detach)release(asset)
    }
@@ -43,6 +49,7 @@ export function streamDistricts<T extends District,Asset>(
    state.retryAt=performance.now()+5000
    console.warn('Failed to load district '+d.id,error)
   }finally{
+   cancel?.()
    state.pending=false
   }
  }
@@ -55,6 +62,9 @@ export function streamDistricts<T extends District,Asset>(
     state.detach?.()
     state.detach=undefined
    }else if(!state.detach&&!state.pending&&performance.now()>=state.retryAt){
+    // Walls were absent during backoff. Never reintroduce a reservation
+    // around a player who walked into the empty footprint in that time.
+    if(state.retryAt&&d.canRetry&&!d.canRetry(x,z))continue
     void enter(state)
    }
   }

@@ -1,7 +1,12 @@
+import {southLabDistrict,prepareSouthLab} from './southLab'
+import {prepareSports,sportsDistrict} from './sports'
+import {nanguangDistrict,prepareNanguang} from './nanguang'
+import {furongDistrict,prepareFurong} from './furong'
 import * as T from 'three'
 import { world, cam, renderer, loader, prepare, normalSurfaces, glow, texture, sheet, darkness, wetness } from './engine'
 import {elevation} from './terrain'
-import {addWalkSurface,bounds} from './site'
+import south from './jingxianSouth.json'
+import {addWalkSurface,bounds,obstacle} from './site'
 import {streamDistricts,type District} from './stream'
 
 Object.assign(normalSurfaces, {
@@ -23,9 +28,9 @@ function glazing(m:T.MeshStandardMaterial) {
   sky.value=world.environment
   twist.value=world.environmentRotation.y/(Math.PI*2)
  }
- m.envMapIntensity=.97
+ m.envMapIntensity=.76
  m.metalness=.43
- m.roughness=.15
+ m.roughness=.21
  m.onBeforeCompile=s=>{
   s.uniforms.skyCampus=sky
   s.uniforms.spinCampus=twist
@@ -35,8 +40,12 @@ function glazing(m:T.MeshStandardMaterial) {
   s.vertexShader='varying vec2 paneUV; varying vec3 eye, paneN;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     paneUV=vec2(uv.x,1.-uv.y);
-    eye=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;
-    paneN=normalize(mat3(modelMatrix)*normal);
+    mat4 paneWorld=modelMatrix;
+    #ifdef USE_INSTANCING
+     paneWorld*=instanceMatrix;
+    #endif
+    eye=(paneWorld*vec4(transformed,1.)).xyz-cameraPosition;
+    paneN=normalize(mat3(paneWorld)*normal);
   `)
   s.fragmentShader='varying vec2 paneUV; varying vec3 eye, paneN;uniform float nightRoom,rainOnPane,spinCampus;uniform sampler2D skyCampus,canopy;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`
@@ -76,9 +85,11 @@ function glazing(m:T.MeshStandardMaterial) {
     vec3 skytone=texture2D(skyCampus,vec2(reflectionAngle,reflectionH)).rgb;
     vec3 canopyTint=vec3(.025,.036,.041)+vec3(.027,.092,.052)*leaves.g;
     vec3 floorTint=vec3(.143,.142,.129)*(.7+.21*cos(prospect.x*.5));
-    vec3 mirror0=mix(skytone,canopyTint,leaves.b);
+    // The baked canopy occupies only part of a pane. Preserve the overcast
+    // sky between leaves and avoid a second opaque silhouette in the glass.
+    vec3 mirror0=mix(skytone,canopyTint,leaves.b*(.68-.15*rainOnPane));
     vec3 reflected=mix(floorTint,mirror0,smoothstep(-1.,1.5,prospect.y));
-    float energy=.113+.157*pow(1.-clamp(row,.0,1.),2.);
+    float energy=.102+.123*pow(1.-clamp(row,.0,1.),2.);
     float FresnelFloor=smoothstep(-.1,.72,bounce.y)*.051;
     float foil=1.-.14*step(.5,fract(4.*paneUV.x));
     totalEmissiveRadiance+=reflected*(energy+FresnelFloor)*foil*(1.-.96*nightRoom);
@@ -86,10 +97,10 @@ function glazing(m:T.MeshStandardMaterial) {
     float lit=nightRoom*step(.66,fract(seed*25.64));
     float indirect=inner*(1.-.45*printWall)+.86*strip;
     vec3 bulb=mix(vec3(.77,.85,1.),vec3(1.,.672,.334),seed);
-    totalEmissiveRadiance+=lit*bulb*mix(indirect,slats*.21,blind)*1.53;
+    totalEmissiveRadiance+=lit*bulb*mix(indirect,slats*.21,blind)*1.16;
    `)
  }
- m.customProgramCacheKey=()=> 'Xiangan-glazing-v3'
+ m.customProgramCacheKey=()=> 'Xiangan-glazing-v4'
 }
 
 
@@ -142,6 +153,92 @@ function entranceCollisions(){
   start=right
  }
  remove.push(bounds(-55.41,-32.65,start,-35.64))
+ return ()=>remove.forEach(fn=>fn())
+}
+
+// Recheck only when a parcel finishes loading or an old save is restored.
+// New beds, posts and rails can otherwise trap a person or a parked wheel.
+export let southRevision=0
+function addition(l:number,r:number,a:number,b:number,height=6){
+ return bounds(l,r,a,b,height,'建筑',{recoverOnLoad:true})
+}
+type Traveller={x:number;z:number;bx:number;bz:number;ba:number;ride:boolean}
+export function clearSouthOverlap(p:Traveller){
+ function nearby(x:number,z:number,bike:boolean){
+  if(x< -152||x> -30||z< -312||z> -33)return
+  const radius=bike?.39:.43,along=bike?[0,-.55,.55]:[0]
+  function blocked(x:number,z:number,building=false){
+   return along.some(t=>{
+    const tag=obstacle(x+Math.sin(p.ba)*t,z-Math.cos(p.ba)*t,radius)
+    return building?tag==='建筑':Boolean(tag)
+   })
+  }
+  if(!blocked(x,z,true))return
+  // Search outwards from the old centre, retaining the original heading.
+  for(let r=.25;r<=5;r+=.25)for(let i=0;i<16;i++){
+   const u=x+r*Math.cos(i*Math.PI/8),v=z+r*Math.sin(i*Math.PI/8)
+   if(!blocked(u,v))return {x:u,z:v}
+  }
+ }
+ const bike=nearby(p.bx,p.bz,true)
+ if(bike){p.bx=bike.x;p.bz=bike.z}
+ const moved=p.ride?bike:nearby(p.x,p.z,false)
+ if(moved){p.x=moved.x;p.z=moved.z}
+ return Boolean(moved)
+}
+
+// A corridor blocks only the masonry under each post. Keep the centre
+// passage and the transverse routes across the court open at ground level.
+function exterior(east:boolean){
+ southRevision++
+ const remove:(()=>void)[]=[]
+ for(const [id,{x,west,length,depth,pairs}] of Object.entries(south.links)){
+  if(east!==(id==='E05_Bridge'))continue
+  for(let i=0;i<pairs;i++){
+   const u=x+.59+(length-1.18)*i/(pairs-1)
+   for(const v of [west+.52,west+depth-.52]){
+    remove.push(addition(u-.595,u+.595,-v-.59,-v+.59))
+   }
+  }
+ }
+ const row=east?south.beds.E05:south.beds.HMA
+ for(const west of row.west)remove.push(addition(row.x-.545,row.x+.545,-west-2.405,-west+2.405,1.1))
+ return ()=>remove.forEach(fn=>fn())
+}
+
+function westCollisions(){
+ const remove=[
+  exterior(false),
+  // Model the two wings and the enclosed link independently. The old
+  // envelope also covered the 7 m passage and most of the open court.
+  bounds(-105.47,-83.69,-97.61,-35.39),
+  bounds(-134.47,-111.69,-139.61,-35.39),
+  bounds(-112,-105,-52,-36),
+  bounds(-79.31,-58.69,-139.61,-103.39),
+  bounds(-110.21,-34.79,-212.31,-179.69),
+  bounds(-110.5,-108.45,-213.3,-178.7),
+  bounds(-36.55,-34.5,-213.3,-178.7),
+  bounds(-55.36,-34.68,-310.59,-237.41),
+  bounds(-110.36,-89.68,-310.59,-251.41),
+  bounds(-150.36,-126.68,-268.59,-191.41),
+ ]
+ for(const [key,{x,west,axis,width}] of Object.entries(south.landings)){
+  const north=axis==='N'?1:axis==='S'?-1:0
+  const east=axis==='E'?1:axis==='W'?-1:0
+  const height=.14+elevation(...campusParcels[key.split('_')[0]].pad)
+  const z=-west,front=1.86
+  for(const sign of [-1,1]){
+   const half=width*.5*sign
+   const cx=x+north*front*.5+east*half,cz=z+east*front*.5+north*half
+   const dx=north?front*.5+.045:.174,dz=east?front*.5+.045:.174
+   remove.push(addition(cx-dx,cx+dx,cz-dz,cz+dz,1.48))
+  }
+  remove.push(addWalkSurface((u,v)=>{
+   const depth=(u-x)*north+(v-z)*east
+   if(depth<0||depth>front||Math.abs((u-x)*east+(v-z)*north)>width*.5)return
+   return height+.119*Math.min(3,1+Math.floor((front-depth)/.365))
+  }))
+ }
  return ()=>remove.forEach(fn=>fn())
 }
 
@@ -205,7 +302,7 @@ class Frontage extends T.LOD{
  override update(camera:T.Camera){
   const {x,y,z}=camera.position
   for(const node of this.parts){
-   const name=node.name.replace(/^Detail_/,'')
+   const name=node.name.replace(/^Detail_/,'').replace(/_LOD$/,'')
    let visible=true
    if(name==='E05_Court')visible=x<-52||y>17
    if(name==='E05_East')visible=z>-38.5||y>17
@@ -217,10 +314,31 @@ class Frontage extends T.LOD{
   }
  }
 }
+function instancePlantings(scene:T.Group){
+ // A linked planter mesh is authored once per district. Keep its quantized
+ // local transform when replacing copies with one instanced draw per row.
+ const beds=scene.children.filter((node):node is T.Mesh=>
+  node instanceof T.Mesh&&node.name.includes('_Planter_'))
+ if(beds.length&&beds.every(b=>b.geometry===beds[0].geometry&&b.material===beds[0].material)){
+  const group=new T.InstancedMesh(beds[0].geometry,beds[0].material,beds.length)
+  group.name=beds[0].name.split('_')[0]+'_Planting'
+  group.castShadow=group.receiveShadow=true
+  beds.forEach((bed,i)=>{
+   bed.updateMatrix()
+   group.setMatrixAt(i,bed.matrix)
+   bed.removeFromParent()
+  })
+  group.computeBoundingSphere()
+  scene.add(group)
+ }
+}
 function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation) {
  scene.name=d.id
  prepare(scene)
- if(!d.parcels)return
+ const sports=d.id===sportsDistrict.id
+ if(d.id===nanguangDistrict.id)return prepareNanguang(scene,glazing)
+ const furong=d.id===furongDistrict.id
+ if(!d.parcels&&!sports&&!furong&&d.id!==southLabDistrict.id)return
  const seen=new Set<T.Material>()
  scene.traverse(node=>{
   if (!(node instanceof T.Mesh)) return
@@ -233,8 +351,12 @@ function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation)
   if (m.name==='CampusLamp') glow(m,0xffddaa,2.65)
   if (m.name==='CampusInsignia') m.map=signage()
  })
+ if(sports)return prepareSports(scene)
+ if(d.id===southLabDistrict.id)return prepareSouthLab(scene)
+ if(furong)return prepareFurong(scene)
  const parts:T.Object3D[]=[]
  const plots=new Map<string,T.Group>()
+ instancePlantings(scene)
  for(const node of [...scene.children]){
   const detail=node.name.startsWith('Detail_')
   const id=node.name.replace(/^Detail_/,'').split('_')[0]
@@ -269,26 +391,23 @@ function prepareDistrict(d:CampusDistrict,scene:T.Group,ground:typeof elevation)
 // architecture exports also have per-building pads and authored facade LODs.
 type CampusDistrict=District & {parcels?:boolean}
 export const districts:CampusDistrict[]=[
+ southLabDistrict,
+ sportsDistrict,
+ nanguangDistrict,
+ furongDistrict,
  {
   id:'campus',url:'/Campus.glb',parcels:true,
   bounds:[campusParcels.E05.bounds],loadRadius:145,unloadRadius:185,
   collisions(){
-   return entranceCollisions()
+   const remove=entranceCollisions(),clear=exterior(true)
+   return ()=>{clear();remove()}
   },
  },
  {
   id:'campus-west',url:'/CampusWest.glb',parcels:true,
   bounds:['E04','E05R','HMA','HMB','HMC','HMS'].map(id=>campusParcels[id].bounds),
   loadRadius:105,unloadRadius:145,
-  collisions(){
-   const remove=[
-    ...['E04','E05R','HMB','HMS'].map(id=>bounds(...campusParcels[id].bounds)),
-    bounds(-110.5,-33.82,-213.16,-178.84),
-    bounds(-55.36,-34.46,-310.54,-237.46),
-    bounds(-35,-33.12,-281.92,-275.08),
-   ]
-   return ()=>remove.forEach(fn=>fn())
-  },
+  collisions:westCollisions,
  },
 ]
 
@@ -297,6 +416,7 @@ function release(scene:T.Group){
  const meshes=new Set<T.BufferGeometry>(),materials=new Set<T.Material>()
  scene.traverse(o=>{
   if(!(o instanceof T.Mesh))return
+  if(o instanceof T.InstancedMesh)o.dispose()
   meshes.add(o.geometry)
   for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m)
  })
@@ -321,5 +441,6 @@ export async function campus(){
   const {scene}=await loader.loadAsync(d.url)
   prepareDistrict(d,scene,elevation)
   world.add(scene)
+  if(d.id===sportsDistrict.id)d.collisions?.()
  }))
 }

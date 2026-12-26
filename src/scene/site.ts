@@ -1,3 +1,6 @@
+import { sportsBlockedOnLoad, sportsFloor } from './sportsSite'
+import {inResidenceWall} from './nanguangSite'
+import {furongBlocked} from './furongSite'
 // Metropolitan survey. Origin projects to the middle arch. One world unit = one metre.
 import {gradeAt} from './terrain'
 import {land,campusLimit} from './xiangan'
@@ -41,6 +44,9 @@ export function bounds(l:number,r:number,a:number,b:number,height=6,tag='建筑'
 export function solid(x:number,z:number,w:number,d:number,height=6,tag='设施'){bounds(x-w*.5,x+w*.5,z-d*.5,z+d*.5,height,tag)}
 let ringBuilt=false
 export function obstacle(x:number,z:number,r:number,y=0,checkLimit:boolean|'restore'=true){
+ if(checkLimit==='restore'&&sportsBlockedOnLoad(x,z,r))return '一期运动场'
+ if(checkLimit==='restore'&&inResidenceWall(x,z,r))return '南光生活区'
+ if(furongBlocked(x,z,r,y,checkLimit==='restore'))return '芙蓉生活区'
  const ring=plan.ring
  if(ringBuilt&&y<=.28&&(x-ring.x)**2+(z-ring.z)**2<(ring.radius+r)**2)return '环岛'
  if(checkLimit){
@@ -144,6 +150,8 @@ export function level(x:number,z:number){
  return y
 }
 function groundLevel(x:number,z:number){
+ const sports=sportsFloor(x,z)
+ if(sports!==undefined)return sports
  if(streetInset(x,z)>=0)return paving(x,z)
  if(cityInset(x,z)>=0)return 0
  const ground=sample(x,z)

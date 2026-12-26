@@ -27,6 +27,10 @@ district.dispose()
 | 家具 | Kit_Bench_Stone、Kit_Bollard_Stone | 长椅沿 X，正面朝 +Z |
 | 路面 | Kit_RoadSlab、Kit_SpeedBump | 独立铺装石板顶高 0.064 米。减速带每段长 1 米，中心对齐路面 |
 
+## 敬贤路夜灯
+
+`jingxianKit()` 从 [jingxianLights.ts](../src/scene/jingxianLights.ts) 读取四根灯杆位置。模型单臂朝 +X，灯罩中心比杆脚多 1.55 米，灯下暖光随路面材质映射。调整灯位时同时复核盲道净空和灯头投影。其他场景调用 `scatterKit()` 沿用灯罩自发光，不会点亮敬贤路。卸载时调用返回的 `dispose()`。
+
 ## 路面与车辆
 
 敬贤路沿 Z 从 −2 到 −360 米，石板纵向周期为 3.58/6 米。轮胎在静止时停止微振，最大起伏 2.4 毫米。两处样板各铺 12 个模块，避开斑马线。减速带与物理共用 [bump.json](../src/scene/bump.json)，进深 0.40 米，圆拱高 0.055 米。每根车轴独立采样。把 lift 加到轮胎地表高度，hit 和 seam 用于音效。相机只跟随部分车身位移。行人继续使用原地面。

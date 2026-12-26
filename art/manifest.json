@@ -90,6 +90,7 @@
       "output": "public/Campus.glb",
       "sources": [
         "art/source/campus.py",
+        "src/scene/jingxianSouth.json",
         "art/source/fabricate.py"
       ],
       "inputs": [],
@@ -115,6 +116,7 @@
       "sources": [
         "art/source/campus_west.py",
         "art/source/campus.py",
+        "src/scene/jingxianSouth.json",
         "art/source/fabricate.py"
       ],
       "inputs": [],
@@ -125,6 +127,32 @@
         "16"
       ],
       "origin": "Westward Jingxian Road & roundabout architectural blocks built in Blender from public plan estimates",
+      "license": "Project-original",
+      "usedBy": [
+        "src/scene/campus.ts"
+      ]
+    },
+    {
+      "id": "sports-phase1",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SportsPhase1.blend",
+      "export": "art/exports/SportsPhase1.glb",
+      "output": "public/SportsPhase1.glb",
+      "sources": [
+        "art/source/sports_phase1.py",
+        "art/source/sports_stand.py",
+        "art/source/sports_fields.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original Xiang’an Phase I stadium and court banks. Dimensions estimated from campus plans, sports department photos and the approved grandstand study.",
       "license": "Project-original",
       "usedBy": [
         "src/scene/campus.ts"
@@ -293,6 +321,85 @@
       "origin": "Earlier unpacked East Gate GLB kept locally for side-by-side comparison; excluded from Git history.",
       "license": "Local-only legacy artifact",
       "usedBy": []
+    },
+    {
+      "id": "nanguang-life",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/NanguangLife.blend",
+      "export": "art/exports/NanguangLife.glb",
+      "output": "public/NanguangLife.glb",
+      "sources": [
+        "art/source/nanguang_life.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [
+        "src/scene/nanguang.json"
+      ],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Original Nanguang halls, Jingfeng dining hall and Phase I shopping arcade. Plan estimates from OpenStreetMap contributors (ODbL, refs/来源.md).",
+      "license": "Project-original geometry and signs, ODbL-1.0 for derived plan data",
+      "usedBy": [
+        "src/scene/nanguang.ts"
+      ]
+    },
+    {
+      "id": "furong-center",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/FurongCenter.blend",
+      "export": "art/exports/FurongCenter.glb",
+      "output": "public/FurongCenter.glb",
+      "sources": [
+        "art/source/furong_center.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Project-original activity centre and residences. Placement estimates from the campus map and OpenStreetMap contributors (ODbL 1.0), see refs/来源.md.",
+      "license": "Project-original",
+      "usedBy": [
+        "src/scene/furong.ts"
+      ]
+    },
+    {
+      "id": "south-lab",
+      "visibility": "public",
+      "kind": "runtime-glb",
+      "blend": "art/SouthLab.blend",
+      "export": "art/exports/SouthLab.glb",
+      "output": "public/SouthLab.glb",
+      "sources": [
+        "art/source/south_lab.py",
+        "art/source/campus.py",
+        "art/source/fabricate.py",
+        "src/scene/southLab.json"
+      ],
+      "inputs": [],
+      "packOptions": [
+        "--quantize-position",
+        "16",
+        "--quantize-texcoord",
+        "16"
+      ],
+      "origin": "Tan Kah Kee laboratory courtyards, Qunxian East Road and South Gate 1. Xiamen University 2024.09 planning diagram, OSM contributors (ODbL, way 947167730/731 and gate/stop nodes). Details and heights estimated.",
+      "license": "Project-original geometry. OpenStreetMap contributors, ODbL 1.0 (survey control points).",
+      "usedBy": [
+        "src/scene/campus.ts",
+        "src/scene/southLab.ts"
+      ]
     }
   ],
   "materialSets": [

@@ -93,9 +93,32 @@ test('kit recovery is local and disposal rolls back even a partial load', async 
   const { jingxianKit, scatterKit } = await vite.ssrLoadModule('/src/scene/kit.ts')
   const { obstacle, walls, level } = await vite.ssrLoadModule('/src/scene/site.ts')
   const road = await vite.ssrLoadModule('/src/scene/surface_physics.ts')
+  const { receiveLampLight, streetUsers } = await vite.ssrLoadModule('/src/scene/jingxianLights.ts')
   const tree = { name: 'Kit_TreePit', x: 18, z: -69 }
   const other = await scatterKit([tree], level)
+  assert.equal(streetUsers.value, 0)
   const street = await jingxianKit()
+  assert.equal(streetUsers.value, 1)
+  const { Matrix4, MeshStandardMaterial, Vector3, ShaderLib } = await import('three')
+  const shader = { ...ShaderLib.standard, uniforms: {} }
+  const night = { value: 0 }
+  receiveLampLight(new MeshStandardMaterial(), night).onBeforeCompile(shader)
+  assert.equal(shader.uniforms.lampNight, night)
+  assert.equal(shader.uniforms.streetUsers, streetUsers)
+  assert.match(shader.fragmentShader, /lampNight > 0.0 && streetUsers > 0.0/)
+  const spots = shader.uniforms.lampHeads.value
+  const glass = street.root.children.find((mesh) => mesh.material.name === 'SpotGlass')
+  assert.ok(glass)
+  assert.equal(glass.count, 4)
+  assert.equal(spots.length, glass.count)
+  // Compare the actual packed, transformed lamp centres to the shader inputs.
+  glass.geometry.computeBoundingBox()
+  for (let i = 0; i < glass.count; i++) {
+    const transform = new Matrix4()
+    glass.getMatrixAt(i, transform)
+    const point = glass.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(transform)
+    assert.ok(Math.hypot(point.x - spots[i].x, point.z - spots[i].y) < 0.001)
+  }
   assert.equal(street.root.parent, world)
   assert.ok(street.root.children.length > 0)
   assert.ok(obstacle(-12.75, -25, 0.43).startsWith('Kit_Jingxian_'))
@@ -105,6 +128,7 @@ test('kit recovery is local and disposal rolls back even a partial load', async 
   for (const batch of street.root.children) batch.addEventListener('dispose', () => disposed++)
   street.dispose()
   street.dispose()
+  assert.equal(streetUsers.value, 0)
   assert.equal(disposed, street.root.children.length)
   assert.equal(obstacle(-12.75, -25, 0.43), '')
   assert.equal(obstacle(tree.x, tree.z, 0.43, 0, 'restore'), tree.name)

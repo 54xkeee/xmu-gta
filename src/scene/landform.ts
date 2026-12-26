@@ -5,7 +5,7 @@ export type Road = {name:string,width:number,points:readonly Point[],bridge?:boo
 export type Water = {name:string,points:readonly Point[],level?:number}
 export type Pad = {
  id:string,bounds:readonly [number,number,number,number],
- height:number,transition:number
+ height:number,transition:number,roadBlend?:number
 }
 export type CampusSurvey = {
  id:'xiangan'|'siming'|'malaysia'
@@ -139,7 +139,9 @@ export function createLandform(pack:CampusSurvey){
    const [l,r,a,b]=pad.bounds
    const dx=Math.max(l-x,0,x-r),dz=Math.max(a-z,0,z-b)
    if(dx<=pad.transition&&dz<=pad.transition)
-    y=mix(pad.height,y,smooth(Math.sqrt(dx*dx+dz*dz)/pad.transition))
+    // Optional setback preserves the full road grade through tight corners.
+    y=mix(y,pad.height,(1-smooth(Math.sqrt(dx*dx+dz*dz)/pad.transition))*
+     (pad.roadBlend?smooth((d-.25)/pad.roadBlend):1))
   }
   let bankWeight=smooth((d-.5)/4)
   if(underDeck&&bankWeight<1)for(const b of bridges){
